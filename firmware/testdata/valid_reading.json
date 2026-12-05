@@ -1,0 +1,8 @@
+{
+  "temperature": 25.0,
+  "humidity": 50.0,
+  "gas_level": 100,
+  "battery": 80,
+  "robot_status": "TEST DATA",
+  "obstacle": false
+}

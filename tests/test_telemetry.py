@@ -229,6 +229,26 @@ class TelemetryIntegrityTests(unittest.TestCase):
             datetime.now(timezone.utc) - timedelta(seconds=5),
         )
 
+    def test_firmware_contract_sample_is_accepted_by_device_api(self):
+        sample_path = (
+            Path(__file__).resolve().parents[1]
+            / "firmware"
+            / "testdata"
+            / "valid_reading.json"
+        )
+        with sample_path.open(encoding="utf-8") as sample_file:
+            payload = json.load(sample_file)
+
+        response = self.post_reading(payload)
+
+        self.assertEqual(response.status_code, 201, response.text)
+        reading = db.latest_reading()
+        self.assertEqual(reading["source"], "hardware")
+        self.assertEqual(reading["temperature"], 25.0)
+        self.assertEqual(reading["humidity"], 50.0)
+        self.assertEqual(reading["gas_level"], 100)
+        self.assertEqual(reading["battery"], 80)
+
     def test_simulation_and_imported_rows_keep_their_source(self):
         simulated = main.ingest(main.Simulator().step(), "simulation")
         imported = db.save_reading(

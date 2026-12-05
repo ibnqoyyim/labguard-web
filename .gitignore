@@ -18,3 +18,5 @@ node_modules/
 *.sqlite3-*
 labguard.db
 dq_lg1.db
+firmware/include/secrets.h
+firmware/.pio/

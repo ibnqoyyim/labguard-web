@@ -58,6 +58,19 @@ $env:DEVICE_API_KEY = python -c "import secrets; print(secrets.token_urlsafe(32)
 python -m uvicorn main:app --reload
 ```
 
+## ESP32 firmware foundation
+
+The hardware-independent ESP32 firmware preparation is in [`firmware/`](firmware/README.md).
+It uses PlatformIO with the Arduino framework. Its default TEST DATA mode only
+logs clearly labelled synthetic payloads; it never sends them to the ingestion
+API, which marks accepted device posts as hardware. Physical sensor drivers
+and an ESP32 board have not yet been selected or tested.
+
+See the [firmware setup instructions](firmware/README.md) for Wi-Fi/API
+configuration, TLS, test mode, and the next steps for adding actual sensors.
+The [Phase 5C hardware specification](docs/hardware/phase-5c-specification.md)
+records open component choices, electrical constraints, and procurement gaps.
+
 ## Connect the real robot
 
 The ESP32 sends a reading every few seconds:
