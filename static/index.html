@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DQ-LG1 LabGuard | DataQay Infotech Limited</title>
+  <meta name="description" content="DQ-LG1 LabGuard is an autonomous robot that patrols your laboratory, monitors temperature, humidity and gas, and alerts you the moment something goes out of range.">
+  <meta name="theme-color" content="#0a1222">
+  <link rel="icon" href="/static/img/logo_mark_teal.png">
+  <link rel="preload" href="/static/fonts/manrope-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/static/css/site.css">
+  <link rel="stylesheet" href="/static/css/landing.css">
+</head>
+<body>
+
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="/" aria-label="DataQay home"><img src="/static/img/logo_name_white.png" alt="DataQay"></a>
+    <nav class="nav" aria-label="Main">
+      <a class="link" href="#watch">What it watches</a>
+      <a class="link" href="#how">How it works</a>
+      <a class="link" href="#roadmap">AI roadmap</a>
+      <a class="link" href="#build">Hardware</a>
+      <a class="btn btn-outline" href="/dashboard">Launch dashboard</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <!-- ===== hero ===== -->
+  <div class="wrap hero">
+    <div>
+      <h1>Autonomous Intelligence. Smarter Laboratories.</h1>
+      <p class="lead">DQ-LG1 LabGuard is a patrol robot that watches temperature, humidity and gas in your laboratory, steers around obstacles, and alerts you the moment a reading goes out of range.</p>
+      <div class="actions">
+        <a class="btn btn-primary" href="/dashboard">Launch dashboard</a>
+        <a class="btn btn-ghost" href="#how">See how it works</a>
+      </div>
+      <div class="pills">
+        <span class="pill info"><i class="dot"></i>Monitor</span>
+        <span class="pill teal"><i class="dot"></i>Detect</span>
+        <span class="pill warn"><i class="dot"></i>Alert</span>
+        <span class="pill ok"><i class="dot"></i>Protect</span>
+      </div>
+    </div>
+
+    <div class="hero-visual">
+      <div class="robot-frame">
+        <img src="/static/img/robot.png" alt="The DQ-LG1 LabGuard robot with ultrasonic eyes, gas sensor and OLED display">
+      </div>
+      <div class="live" id="live" aria-live="polite">
+        <div class="live-head">
+          <span>Live from the lab</span>
+          <span class="pill info" id="live-mode"><i class="dot"></i><span>Connecting</span></span>
+        </div>
+        <div class="live-grid">
+          <div><b id="live-temp">--</b><small>Temperature °C</small></div>
+          <div><b id="live-hum">--</b><small>Humidity %</small></div>
+          <div><b id="live-gas">--</b><small>Gas level</small></div>
+        </div>
+        <div class="live-foot" id="live-foot">Waiting for the first reading.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== what it watches ===== -->
+  <section id="watch">
+    <div class="wrap watch">
+      <div class="section-head">
+        <h2>It sees what a lab technician can't be everywhere to see.</h2>
+        <p>One robot, five jobs. LabGuard moves through the lab on its own and keeps every reading on record.</p>
+      </div>
+      <div class="watch-list">
+        <div class="watch-item">
+          <div class="icon-box"><svg viewBox="0 0 24 24"><path d="M14 14.8V5a2 2 0 1 0-4 0v9.8a4 4 0 1 0 4 0z"/></svg></div>
+          <div><h3>Temperature</h3><p>Flags a room that runs hot before it spoils samples or stresses equipment.</p></div>
+          <span class="part">DHT22</span>
+        </div>
+        <div class="watch-item">
+          <div class="icon-box"><svg viewBox="0 0 24 24"><path d="M12 3s6 6.2 6 10.5A6 6 0 0 1 6 13.5C6 9.2 12 3 12 3z"/></svg></div>
+          <div><h3>Humidity</h3><p>Tracks moisture so reagents, instruments and records stay in their safe range.</p></div>
+          <span class="part">DHT22</span>
+        </div>
+        <div class="watch-item">
+          <div class="icon-box"><svg viewBox="0 0 24 24"><path d="M12 3c1 3.5 5 5.5 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-5 1-9z"/></svg></div>
+          <div><h3>Gas</h3><p>Raises an alert when smoke or combustible gas climbs above the safe limit.</p></div>
+          <span class="part">MQ-2</span>
+        </div>
+        <div class="watch-item">
+          <div class="icon-box"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="2"/><path d="M7.8 7.8a6 6 0 0 0 0 8.4M16.2 7.8a6 6 0 0 1 0 8.4M4.9 4.9a10 10 0 0 0 0 14.2M19.1 4.9a10 10 0 0 1 0 14.2"/></svg></div>
+          <div><h3>Obstacles</h3><p>Detects what is in its path and steers around it, so patrols never stop on their own.</p></div>
+          <span class="part">HC-SR04</span>
+        </div>
+        <div class="watch-item">
+          <div class="icon-box"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-2.5h6L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></div>
+          <div><h3>Vision <span class="pill warn" style="margin-left:6px;padding:2px 9px">Coming next</span></h3><p>A camera on board for live video and AI-based safety checks.</p></div>
+          <span class="part">ESP32-CAM</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== how it works ===== -->
+  <section id="how">
+    <div class="wrap">
+      <div class="section-head">
+        <h2>From sensor to alert in seconds.</h2>
+        <p>Every reading takes the same four steps, and every step is stored so you can look back at it later.</p>
+      </div>
+      <div class="steps">
+        <div class="step"><div class="num">1</div><h3>Sense</h3><p>The robot patrols and samples temperature, humidity and gas, while its ultrasonic eyes watch the path.</p></div>
+        <div class="step"><div class="num">2</div><h3>Send</h3><p>An ESP32 board sends each reading over Wi-Fi to the LabGuard control centre.</p></div>
+        <div class="step"><div class="num">3</div><h3>Check</h3><p>The control centre compares every reading with its safe limits and records it in the database.</p></div>
+        <div class="step"><div class="num">4</div><h3>Alert</h3><p>Anything out of range appears on the dashboard at once and stays in the alert history until it clears.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== control centre preview ===== -->
+  <section id="control">
+    <div class="wrap">
+      <div class="section-head">
+        <h2>One control centre for the whole lab.</h2>
+        <p>Live readings, trends, alert history, and a camera view, in a single place that updates by itself.</p>
+      </div>
+      <div class="preview">
+        <div class="preview-bar"><i></i><i></i><i></i></div>
+        <img src="/static/img/dashboard-preview.png" alt="The LabGuard control centre showing live temperature, humidity, gas and battery readings with trend charts" loading="lazy">
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== AI roadmap ===== -->
+  <section id="roadmap">
+    <div class="wrap">
+      <div class="section-head">
+        <h2>Built to get smarter with every reading.</h2>
+        <p>The data LabGuard collects is the foundation for the AI features planned next.</p>
+      </div>
+      <div class="roadmap">
+        <div class="road">
+          <span class="pill info"><i class="dot"></i>Planned</span>
+          <h3>Anomaly detection</h3>
+          <p>Learn what is normal for each lab and flag readings that are unusual, even when they are still under the fixed limit.</p>
+        </div>
+        <div class="road">
+          <span class="pill info"><i class="dot"></i>Planned</span>
+          <h3>Forecasting</h3>
+          <p>Predict where temperature, humidity and gas are heading so you can act before a limit is crossed.</p>
+        </div>
+        <div class="road">
+          <span class="pill info"><i class="dot"></i>Planned</span>
+          <h3>Computer vision</h3>
+          <p>Use the onboard camera to spot equipment, spills and, where the model supports it, missing protective gear.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== hardware ===== -->
+  <section id="build">
+    <div class="wrap">
+      <div class="section-head">
+        <h2>Built from parts you can get.</h2>
+        <p>DQ-LG1 is made from affordable, widely available components, so it can be built, repaired and extended locally.</p>
+      </div>
+      <div class="parts">
+        <span class="part-chip">ESP32 development board</span>
+        <span class="part-chip">DHT22 temperature and humidity</span>
+        <span class="part-chip">MQ-2 gas sensor</span>
+        <span class="part-chip">HC-SR04 ultrasonic sensor</span>
+        <span class="part-chip">ESP32-CAM</span>
+        <span class="part-chip">L298N motor driver</span>
+        <span class="part-chip">2WD robot chassis</span>
+        <span class="part-chip">OLED display</span>
+        <span class="part-chip">Line-tracking sensor</span>
+        <span class="part-chip">Protected battery pack</span>
+        <span class="part-chip">Buzzer and LED indicators</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== call to action ===== -->
+  <section>
+    <div class="wrap">
+      <div class="cta">
+        <div>
+          <h2>See LabGuard running right now.</h2>
+          <p>Open the control centre to watch live readings, or get in touch about a pilot in your lab.</p>
+        </div>
+        <div class="actions" style="display:flex;gap:12px;flex-wrap:wrap">
+          <a class="btn btn-primary" href="/dashboard">Launch dashboard</a>
+          <!-- TODO: replace with your real contact address -->
+          <a class="btn btn-ghost" href="mailto:contact@example.com">Contact DataQay</a>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="who">
+      <img src="/static/img/logo_mark_teal.png" alt="">
+      <span>DataQay Infotech Limited</span>
+    </div>
+    <span>DQ-LG1 LabGuard. Autonomous Intelligence. Smarter Laboratories.</span>
+  </div>
+</footer>
+
+<script src="/static/js/landing.js"></script>
+</body>
+</html>

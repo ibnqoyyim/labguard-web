@@ -1,0 +1,116 @@
+/* DataQay LabGuard: shared design system */
+
+@font-face {
+  font-family: "Manrope";
+  src: url("/static/fonts/manrope-latin-wght-normal.woff2") format("woff2");
+  font-weight: 200 800;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Fraunces";
+  src: url("/static/fonts/fraunces-latin-wght-normal.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+:root {
+  color-scheme: dark;
+  --ink: #0a1222;
+  --panel: #101c34;
+  --panel-2: #15264a;
+  --line: #22365c;
+  --text: #e6edf7;
+  --muted: #8fa3c4;
+  --soft: #b8c6e0;
+  --teal: #22b8cf;
+  --blue: #3b82f6;
+  --ok: #34d399;
+  --warn: #fbbf24;
+  --danger: #f87171;
+  --radius: 16px;
+  --sans: "Manrope", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --serif: "Fraunces", Georgia, "Times New Roman", serif;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  margin: 0;
+  font-family: var(--sans);
+  color: var(--text);
+  background:
+    radial-gradient(900px 420px at 85% -8%, rgba(59, 130, 246, 0.16), transparent 60%),
+    radial-gradient(700px 380px at 0% 0%, rgba(34, 184, 207, 0.08), transparent 60%),
+    var(--ink);
+  background-attachment: fixed;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+
+img { max-width: 100%; display: block; }
+a { color: var(--teal); text-decoration: none; }
+a:hover { text-decoration: underline; }
+
+:focus-visible {
+  outline: 2px solid var(--teal);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+h1, h2, h3, p { margin: 0; }
+
+/* ---------- buttons ---------- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 11px 20px;
+  border-radius: 12px;
+  font: 700 14px var(--sans);
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s, transform 0.15s;
+  text-decoration: none !important;
+}
+.btn-primary { background: var(--teal); color: #06202a; }
+.btn-primary:hover { background: #4fd0e3; }
+.btn-ghost { border-color: var(--line); color: var(--text); background: rgba(255, 255, 255, 0.02); }
+.btn-ghost:hover { border-color: var(--teal); color: #fff; }
+.btn-outline { border-color: var(--teal); color: var(--teal); }
+.btn-outline:hover { background: rgba(34, 184, 207, 0.12); color: #fff; }
+
+/* ---------- pills & chips ---------- */
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  border: 1px solid var(--accent, var(--line));
+  color: var(--accent, var(--text));
+  background: rgba(255, 255, 255, 0.03);
+  white-space: nowrap;
+}
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent, var(--muted));
+  display: inline-block;
+  flex: none;
+}
+
+.ok { --accent: var(--ok); }
+.warn { --accent: var(--warn); }
+.danger { --accent: var(--danger); }
+.info { --accent: var(--blue); }
+.teal { --accent: var(--teal); }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  * { transition: none !important; animation: none !important; }
+}

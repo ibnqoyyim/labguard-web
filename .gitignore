@@ -1,0 +1,5 @@
+__pycache__/
+*.py[cod]
+.env
+labguard.db
+dq_lg1.db
