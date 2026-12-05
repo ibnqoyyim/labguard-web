@@ -205,8 +205,8 @@ h2.sec:first-child {
   flex-direction: column;
   min-height: 172px;
   padding: 16px 18px 14px;
-  border-radius: var(--radius);
-  background: linear-gradient(160deg, var(--panel-2), var(--panel));
+  border-radius: 8px;
+  background: var(--panel);
   border: 1px solid var(--line);
   border-top: 3px solid var(--hue, var(--teal));
   box-shadow: inset 0 40px 60px -50px
@@ -369,6 +369,16 @@ h2.sec:first-child {
   position: relative;
   height: 230px;
 }
+.chart-box.is-empty::after {
+  content: "No history available for this period";
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+  font-size: 13px;
+  pointer-events: none;
+}
 .chart-box.tall {
   height: 290px;
 }
@@ -399,7 +409,7 @@ h2.sec:first-child {
   margin-bottom: 20px;
 }
 .stat {
-  background: linear-gradient(160deg, var(--panel-2), var(--panel));
+  background: var(--panel);
   border: 1px solid var(--line);
   border-radius: 14px;
   padding: 14px 16px;
@@ -428,6 +438,9 @@ h2.sec:first-child {
   background: var(--panel);
   max-height: 440px;
   overflow-y: auto;
+}
+tbody tr:hover {
+  background: rgba(143, 163, 196, 0.06);
 }
 table {
   width: 100%;
@@ -485,8 +498,13 @@ tr:last-child td {
 .cam-img {
   position: absolute;
   inset: 0;
-  background: url("/static/img/robot.png") center / cover;
-  filter: grayscale(1) brightness(0.35) blur(2px);
+  background: repeating-linear-gradient(
+    135deg,
+    rgba(143, 163, 196, 0.035) 0,
+    rgba(143, 163, 196, 0.035) 1px,
+    transparent 1px,
+    transparent 12px
+  );
 }
 .cam-overlay {
   position: relative;
@@ -507,6 +525,10 @@ tr:last-child td {
 .cam-overlay p {
   color: var(--soft);
   max-width: 420px;
+}
+.cam {
+  border-radius: 8px;
+  background: #0c172b;
 }
 .caps {
   display: grid;
@@ -609,6 +631,24 @@ tr:last-child td {
   .stats,
   .caps {
     grid-template-columns: 1fr;
+  }
+  .side-nav {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .side-nav a {
+    min-width: 0;
+  }
+  .side-foot {
+    width: 100%;
+    justify-content: flex-end;
+  }
+  .chart-card {
+    padding: 14px 12px 10px;
+  }
+  .chart-box,
+  .chart-box.tall {
+    height: 240px;
   }
 }
 

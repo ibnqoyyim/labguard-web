@@ -32,6 +32,12 @@
     charts: {},
     alertSig: "",
     page: "overview",
+    alertLoading: false,
+    alertReload: false,
+    stream: null,
+    streamTimer: null,
+    lastAuthCheck: 0,
+    currentSource: null,
   };
 
   const esc = (s) =>
@@ -46,9 +52,40 @@
           "'": "&#39;",
         })[c],
     );
-  const clock = (iso) => iso.slice(11, 19);
-  const stamp = (iso) => (iso ? iso.replace("T", " ") : "");
-  const title = (s) => s.charAt(0) + s.slice(1).toLowerCase();
+  const clock = (iso) => {
+    const date = new Date(iso);
+    return Number.isNaN(date.getTime())
+      ? "Unknown time"
+      : new Intl.DateTimeFormat(undefined, {
+          month: "short",
+          day: "numeric",
+          hour: "2-digit",
+          minute: "2-digit",
+        }).format(date);
+  };
+  const stamp = (iso) => {
+    if (!iso) return "Not recorded";
+    const date = new Date(iso);
+    return Number.isNaN(date.getTime())
+      ? "Unknown time"
+      : new Intl.DateTimeFormat(undefined, {
+          year: "numeric",
+          month: "short",
+          day: "numeric",
+          hour: "2-digit",
+          minute: "2-digit",
+        }).format(date);
+  };
+  const title = (s) => {
+    const value = String(s || "Unknown");
+    return value.charAt(0) + value.slice(1).toLowerCase();
+  };
+  const sourceName = (source) =>
+    ({ hardware: "Hardware", simulation: "Simulation", imported: "Imported" })[
+      source
+    ] || "Unknown source";
+  const hasValue = (value) =>
+    value !== null && value !== undefined && Number.isFinite(Number(value));
   const alertSeverity = (type) =>
     ["ELEVATED GAS READING", "LOW BATTERY"].includes(type) ? "danger" : "warn";
   const alertDescription = (type) =>
@@ -64,6 +101,7 @@
 
   // ---------- thresholds ----------
   function level(kind, v) {
+    if (!hasValue(v)) return ["info", "Unavailable"];
     const L = state.limits;
     if (kind === "temperature")
       return v >= L.temperature
@@ -116,7 +154,7 @@
       hue: "c-gas",
       label: "Gas sensor",
       field: "gas_level",
-      unit: "",
+      unit: "raw",
       fmt: (v) => String(v),
       gauge: (v) => (v / 600) * 100,
       foot: () => `Alert at ${state.limits.gas}`,
@@ -145,17 +183,27 @@
     ).join("");
   }
 
-  function renderKpis(r) {
+  function renderKpis(r, snap) {
     KPIS.forEach((k) => {
       const v = r[k.field];
-      const [lvl, badge] = level(k.id, v);
+      const available = hasValue(v);
+      const stale =
+        r.source === "imported" ||
+        (r.source === "hardware" && !snap.hardware_online);
+      const [lvl, badge] = stale
+        ? ["warn", r.source === "imported" ? "Imported" : "Stale"]
+        : level(k.id, v);
       const el = $("#kpi-" + k.id);
       el.style.setProperty("--accent", COLOR[lvl]);
       $(".kpi-badge", el).textContent = badge;
-      $(".v", el).textContent = k.fmt(v);
+      $(".v", el).textContent = available ? k.fmt(v) : "--";
       $(".gauge i", el).style.width =
-        Math.max(2, Math.min(100, k.gauge(v))) + "%";
-      $(".kpi-foot", el).textContent = k.foot();
+        available && !stale
+          ? Math.max(2, Math.min(100, k.gauge(v))) + "%"
+          : "0%";
+      $(".kpi-foot", el).textContent = available
+        ? `${sourceName(r.source)} · Updated ${stamp(r.timestamp)} · ${k.foot()}`
+        : "Unavailable in this reading";
     });
   }
 
@@ -165,19 +213,27 @@
 
   function renderNav(r, snap) {
     const source = r.source || "unknown";
-    const sourceLabel =
-      {
-        hardware: "Robot hardware",
-        simulation: "Simulation",
-        imported: "Imported legacy record",
-      }[source] || "Unknown source";
-    const isImported = source === "imported";
-    const obstacleKnown = !isImported && r.obstacle >= 0;
+    const hardware = source === "hardware";
+    const obstacleKnown = hardware && Number(r.obstacle) >= 0;
     $("#nav-panel").innerHTML =
       row(
-        "Robot state",
-        isImported ? "Not present in legacy data" : title(r.robot_status),
-        "info",
+        "Connection",
+        hardware
+          ? snap.hardware_online
+            ? "Online"
+            : "Offline · stale telemetry"
+          : source === "simulation"
+            ? "Simulation only"
+            : "Unavailable",
+        hardware && snap.hardware_online ? "ok" : hardware ? "danger" : "info",
+      ) +
+      row("Operating mode", snap.mode || "Unknown", "info") +
+      row(
+        "Last communication",
+        hardware && r.timestamp
+          ? stamp(r.timestamp)
+          : "No current hardware communication",
+        hardware && snap.hardware_online ? "ok" : "warn",
       ) +
       row(
         "Obstacle telemetry",
@@ -188,8 +244,16 @@
             : "No obstacle reported",
         !obstacleKnown ? "info" : r.obstacle === 1 ? "warn" : "ok",
       ) +
-      row("Movement control", "Not provided by this service", "warn") +
-      row("Data source", sourceLabel, source === "hardware" ? "ok" : "info");
+      row(
+        "Battery condition",
+        hasValue(r.battery)
+          ? `${r.battery}% · ${sourceName(source)}`
+          : "Not reported",
+        hasValue(r.battery) ? "info" : "warn",
+      ) +
+      row("Navigation state", "Not reported by this device", "warn") +
+      row("Reported robot status", title(r.robot_status), "info") +
+      row("Data source", sourceName(source), hardware ? "ok" : "info");
   }
 
   function renderAlerts(alerts, snap = {}) {
@@ -206,21 +270,23 @@
                 "Device disconnected",
                 "No current reading is available to evaluate",
               ]
-            : !snap.reading
-              ? [
+            : snap.reading
+              ? ["All clear", "No active alerts"]
+              : [
                   "Waiting for readings",
                   "No current reading is available to evaluate",
-                ]
-              : ["All clear", "No active alerts"];
+                ];
       const tone = state[0] === "All clear" ? "ok" : "warn";
       box.innerHTML = `<div class="alert ${tone}"><i class="dot"></i><div><b>${state[0]}</b><span>${state[1]}</span></div></div>`;
       return;
     }
     box.innerHTML = alerts
-      .map(
-        (a) =>
-          `<div class="alert ${a.severity}"><i class="dot"></i><div><b>${esc(title(a.type))}</b><span>${esc(a.reading)}</span></div></div>`,
-      )
+      .map((a) => {
+        const provenance = snap.reading?.source
+          ? ` · ${sourceName(snap.reading.source)}`
+          : "";
+        return `<div class="alert ${a.severity}"><i class="dot"></i><div><b>${esc(title(a.type))}</b><span>${esc(a.reading)}${provenance} · Observed ${esc(stamp(snap.reading?.timestamp))}</span><span class="alert-desc">${esc(alertDescription(a.type))}</span></div></div>`;
+      })
       .join("");
   }
 
@@ -275,7 +341,7 @@
     return `rgba(${n >> 16}, ${(n >> 8) & 255}, ${n & 255}, ${a})`;
   };
 
-  function makeChart(id, color) {
+  function makeChart(id, color, unit) {
     const canvas = $("#" + id);
     return new Chart(canvas.getContext("2d"), {
       type: "line",
@@ -345,6 +411,12 @@
             titleColor: "#e6edf7",
             bodyColor: "#b8c6e0",
             padding: 10,
+            callbacks: {
+              label(context) {
+                const value = context.parsed.y;
+                return `${context.dataset.label}: ${value}${unit ? ` ${unit}` : ""}`;
+              },
+            },
           },
         },
         scales: {
@@ -357,6 +429,11 @@
             grid: { color: "rgba(34, 54, 92, 0.7)" },
             border: { display: false },
             ticks: { color: COLOR.muted },
+            title: {
+              display: true,
+              text: unit || "Raw sensor reading",
+              color: COLOR.muted,
+            },
           },
         },
       },
@@ -367,39 +444,45 @@
     Chart.defaults.font.family = '"Manrope", system-ui, sans-serif';
     state.charts = {
       "ov-temp": {
-        chart: makeChart("ov-temp", COLOR.orange),
+        chart: makeChart("ov-temp", COLOR.orange, "°C"),
         key: "temperature",
         limit: "temperature",
         n: OVERVIEW_POINTS,
       },
       "ov-hum": {
-        chart: makeChart("ov-hum", COLOR.sky),
+        chart: makeChart("ov-hum", COLOR.sky, "%"),
         key: "humidity",
         limit: "humidity",
         n: OVERVIEW_POINTS,
       },
       "ov-gas": {
-        chart: makeChart("ov-gas", COLOR.violet),
+        chart: makeChart("ov-gas", COLOR.violet, "raw"),
         key: "gas_level",
         limit: "gas",
         n: OVERVIEW_POINTS,
       },
       "an-temp": {
-        chart: makeChart("an-temp", COLOR.orange),
+        chart: makeChart("an-temp", COLOR.orange, "°C"),
         key: "temperature",
         limit: "temperature",
         n: MAX_POINTS,
       },
       "an-hum": {
-        chart: makeChart("an-hum", COLOR.sky),
+        chart: makeChart("an-hum", COLOR.sky, "%"),
         key: "humidity",
         limit: "humidity",
         n: MAX_POINTS,
       },
       "an-gas": {
-        chart: makeChart("an-gas", COLOR.violet),
+        chart: makeChart("an-gas", COLOR.violet, "raw"),
         key: "gas_level",
         limit: "gas",
+        n: MAX_POINTS,
+      },
+      "an-battery": {
+        chart: makeChart("an-battery", COLOR.ok, "%"),
+        key: "battery",
+        limit: "battery",
         n: MAX_POINTS,
       },
     };
@@ -410,15 +493,22 @@
       const rows = state.history.slice(-c.n);
       c.chart.data.labels = rows.map((r) => clock(r.timestamp));
       c.chart.data.datasets[0].data = rows.map((r) =>
-        r.source === "hardware" ? r[c.key] : null,
+        r.source === "hardware" && hasValue(r[c.key]) ? r[c.key] : null,
       );
       c.chart.data.datasets[1].data = rows.map((r) =>
-        r.source === "simulation" ? r[c.key] : null,
+        r.source === "simulation" && hasValue(r[c.key]) ? r[c.key] : null,
       );
       c.chart.data.datasets[2].data = rows.map((r) =>
-        r.source === "imported" ? r[c.key] : null,
+        r.source === "imported" && hasValue(r[c.key]) ? r[c.key] : null,
       );
       c.chart.data.datasets[3].data = rows.map(() => state.limits[c.limit]);
+      const box = $("#" + id).parentElement;
+      if (box) {
+        box.classList.toggle(
+          "is-empty",
+          !rows.some((reading) => hasValue(reading[c.key])),
+        );
+      }
       c.chart.update("none");
     });
   }
@@ -427,27 +517,38 @@
   function renderStats() {
     const h = state.history;
     if (!h.length) {
+      $("#stats").innerHTML =
+        `<div class="stat"><small>Sensor history</small><b>No records</b></div>`;
       $("#records").innerHTML =
         `<tr><td colspan="7" class="empty">No sensor records are available yet.</td></tr>`;
       return;
     }
-    const avg = (k) => h.reduce((s, r) => s + r[k], 0) / h.length;
+    const values = (key) =>
+      h
+        .filter((reading) => hasValue(reading[key]))
+        .map((reading) => Number(reading[key]));
+    const avg = (key) => {
+      const samples = values(key);
+      return samples.length
+        ? samples.reduce((sum, value) => sum + value, 0) / samples.length
+        : null;
+    };
     const stat = (label, value, hue = "") =>
       `<div class="stat ${hue}"><small>${label}</small><b>${value}</b></div>`;
     $("#stats").innerHTML =
       stat(
         "Avg temperature, all sources",
-        avg("temperature").toFixed(1) + " °C",
+        `${avg("temperature")?.toFixed(1) ?? "--"} °C · all sources`,
         "c-temp",
       ) +
       stat(
         "Avg humidity, all sources",
-        avg("humidity").toFixed(1) + "%",
+        `${avg("humidity")?.toFixed(1) ?? "--"}% · all sources`,
         "c-hum",
       ) +
       stat(
         "Peak gas, all sources",
-        Math.max(...h.map((r) => r.gas_level)),
+        `${values("gas_level").length ? Math.max(...values("gas_level")) : "--"} · all sources`,
         "c-gas",
       ) +
       stat("Recent readings loaded", h.length);
@@ -457,17 +558,34 @@
       .reverse()
       .map(
         (r) =>
-          `<tr><td>${esc(stamp(r.timestamp))}</td><td>${r.temperature.toFixed(1)}</td><td>${r.humidity.toFixed(1)}</td><td>${r.gas_level}</td><td>${r.battery}</td><td>${esc(title(r.robot_status))}</td><td>${esc(r.source)}</td></tr>`,
+          `<tr><td><time datetime="${esc(r.timestamp)}">${esc(stamp(r.timestamp))}</time></td><td>${hasValue(r.temperature) ? Number(r.temperature).toFixed(1) : "--"}</td><td>${hasValue(r.humidity) ? Number(r.humidity).toFixed(1) : "--"}</td><td>${hasValue(r.gas_level) ? r.gas_level : "--"}</td><td>${hasValue(r.battery) ? r.battery : "--"}</td><td>${esc(title(r.robot_status))}</td><td>${esc(sourceName(r.source))}</td></tr>`,
       )
       .join("");
   }
 
   async function loadAlerts() {
+    if (state.alertLoading) {
+      state.alertReload = true;
+      return;
+    }
+    state.alertLoading = true;
     try {
-      const res = await fetch("/api/alerts?limit=200", { cache: "no-store" });
+      const res = await fetchWithTimeout("/api/alerts?limit=200");
       if (res.status === 401) return (location.href = "/login");
       if (!res.ok) throw new Error("Alert request failed");
       const d = await res.json();
+      const activeItems = d.items.filter((item) => item.status === "ACTIVE");
+      $("#alert-list").innerHTML = activeItems.length
+        ? activeItems
+            .map((alert) => {
+              const severity = alertSeverity(alert.alert_type);
+              const provenance = state.currentSource
+                ? sourceName(state.currentSource)
+                : "Source not recorded";
+              return `<div class="alert ${severity}"><i class="dot"></i><div><b>${esc(title(alert.alert_type))}</b><span>${esc(alert.reading)} · ${esc(provenance)} · Raised ${esc(stamp(alert.created_at))}</span><span class="alert-desc">${esc(alertDescription(alert.alert_type))}</span></div></div>`;
+            })
+            .join("")
+        : `<div class="alert ok"><i class="dot"></i><div><b>No active alerts</b><span>Historical alert conditions remain in the alert history.</span></div></div>`;
       $("#alert-stats").innerHTML =
         `<div class="stat"><small>Active alerts</small><b style="color:${d.counts.active ? COLOR.danger : "#fff"}">${d.counts.active}</b></div>` +
         `<div class="stat"><small>Resolved alerts</small><b style="color:${COLOR.ok}">${d.counts.resolved}</b></div>`;
@@ -478,15 +596,25 @@
               return `<tr><td><b>${esc(title(a.alert_type))}</b><small class="alert-desc">${esc(alertDescription(a.alert_type))}</small></td><td>${esc(a.reading)}</td>
                 <td><span class="chip ${severity}"><i class="dot"></i>${title(severity)}</span></td>
                 <td><span class="chip ${a.status === "ACTIVE" ? "danger" : "ok"}"><i class="dot"></i>${esc(title(a.status))}</span></td>
-                <td>${esc(stamp(a.created_at))}</td><td>${a.resolved_at ? esc(stamp(a.resolved_at)) : "-"}</td></tr>`;
+                <td><time datetime="${esc(a.created_at)}">${esc(stamp(a.created_at))}</time></td><td>${a.resolved_at ? `<time datetime="${esc(a.resolved_at)}">${esc(stamp(a.resolved_at))}</time>` : "-"}</td></tr>`;
             })
             .join("")
         : `<tr><td colspan="6" class="empty">No alerts recorded yet.</td></tr>`;
     } catch (error) {
-      setDataState(
-        "Alert history could not be loaded. Check the connection and retry.",
-        "error",
-      );
+      $("#alert-list").innerHTML =
+        `<div class="alert warn"><i class="dot"></i><div><b>Alert status unavailable</b><span>Alert history could not be loaded. Reopen this page to retry.</span></div></div>`;
+      if (state.page === "alerts") {
+        setDataState(
+          "Alert history could not be loaded. Check the connection and retry.",
+          "error",
+        );
+      }
+    } finally {
+      state.alertLoading = false;
+      if (state.alertReload) {
+        state.alertReload = false;
+        loadAlerts();
+      }
     }
   }
 
@@ -512,6 +640,7 @@
   // ---------- data flow ----------
   function apply(snap) {
     if (!snap || !snap.reading) {
+      state.currentSource = null;
       state.limits = snap?.limits || state.limits;
       renderStatus(snap || {});
       renderAlerts(snap?.alerts || [], snap || {});
@@ -525,12 +654,16 @@
     setDataState("");
     state.limits = snap.limits || state.limits;
     const r = snap.reading;
-    const last = state.history[state.history.length - 1];
-    if (!last || last.id !== r.id) {
+    state.currentSource = r.source || null;
+    const alreadyLoaded =
+      r.id !== undefined
+        ? state.history.some((entry) => entry.id === r.id)
+        : state.history[state.history.length - 1]?.timestamp === r.timestamp;
+    if (!alreadyLoaded) {
       state.history.push(r);
       if (state.history.length > MAX_POINTS) state.history.shift();
     }
-    renderKpis(r);
+    renderKpis(r, snap);
     renderNav(r, snap);
     renderAlerts(snap.alerts || [], snap);
     renderStatus(snap);
@@ -542,14 +675,55 @@
       (snap.alerts || []).map((a) => a.type).join("|");
     if (sig !== state.alertSig) {
       state.alertSig = sig;
-      if (state.page === "alerts") loadAlerts();
+      loadAlerts();
+    }
+  }
+
+  async function fetchWithTimeout(url, timeoutMs = 8000) {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), timeoutMs);
+    try {
+      return await fetch(url, {
+        cache: "no-store",
+        signal: controller.signal,
+      });
+    } finally {
+      clearTimeout(timeout);
+    }
+  }
+
+  async function checkSession() {
+    const now = Date.now();
+    if (now - state.lastAuthCheck < 10000) return;
+    state.lastAuthCheck = now;
+    try {
+      const response = await fetchWithTimeout("/api/snapshot", 4000);
+      if (response.status === 401) location.href = "/login";
+    } catch (_) {
+      // Network failures are handled by EventSource retry; they are not auth failures.
     }
   }
 
   function connect() {
+    if (state.stream && state.stream.readyState !== 2) return;
     setPill("#conn-pill", "Connecting to server", "warn");
     const es = new EventSource("/api/stream");
-    es.onopen = () => setPill("#conn-pill", "Stream connected", "ok");
+    state.stream = es;
+    let opened = false;
+    const armTimeout = () => {
+      clearTimeout(state.streamTimer);
+      state.streamTimer = setTimeout(() => {
+        if (!opened && es.readyState !== 1) {
+          setPill("#conn-pill", "Connection timeout · retrying", "warn");
+        }
+      }, 10000);
+    };
+    armTimeout();
+    es.onopen = () => {
+      opened = true;
+      clearTimeout(state.streamTimer);
+      setPill("#conn-pill", "Stream connected", "ok");
+    };
     es.onmessage = (e) => {
       setPill("#conn-pill", "Stream connected", "ok");
       try {
@@ -561,15 +735,18 @@
         );
       }
     };
-    es.onerror = async () => {
-      setPill("#conn-pill", "Reconnecting", "warn");
-      // A 401 means the session expired: go back to the login page.
-      try {
-        const res = await fetch("/api/snapshot", { cache: "no-store" });
-        if (res.status === 401) location.href = "/login";
-      } catch (_) {
+    es.onerror = () => {
+      opened = false;
+      setPill(
+        "#conn-pill",
+        navigator.onLine ? "Reconnecting" : "Browser offline",
+        "warn",
+      );
+      armTimeout();
+      checkSession();
+      if (!navigator.onLine) {
         setDataState(
-          "The data stream is unavailable. Reconnecting to the server.",
+          "Browser network is offline. The stream will reconnect automatically when connectivity returns.",
           "error",
         );
       }
@@ -579,26 +756,69 @@
   async function start() {
     buildKpis();
     buildCharts();
-    try {
-      const [h, s] = await Promise.all([
-        fetch("/api/history?limit=" + MAX_POINTS, { cache: "no-store" }),
-        fetch("/api/snapshot", { cache: "no-store" }),
-      ]);
-      if (h.status === 401 || s.status === 401)
-        return (location.href = "/login");
-      if (!h.ok || !s.ok) throw new Error("Dashboard data request failed");
-      state.history = await h.json();
-      apply(await s.json());
-    } catch (e) {
-      setPill("#conn-pill", "Connection error", "danger");
+    const [historyResult, snapshotResult] = await Promise.allSettled([
+      fetchWithTimeout("/api/history?limit=" + MAX_POINTS).then((response) => {
+        if (response.status === 401) {
+          throw Object.assign(new Error("Unauthorized"), { status: 401 });
+        }
+        if (!response.ok) throw new Error("History request failed");
+        return response.json();
+      }),
+      fetchWithTimeout("/api/snapshot").then((response) => {
+        if (response.status === 401) {
+          throw Object.assign(new Error("Unauthorized"), { status: 401 });
+        }
+        if (!response.ok) throw new Error("Snapshot request failed");
+        return response.json();
+      }),
+    ]);
+    const unauthorized = [historyResult, snapshotResult].some(
+      (result) => result.status === "rejected" && result.reason.status === 401,
+    );
+    if (unauthorized) {
+      location.href = "/login";
+      return;
+    }
+    const historyError =
+      historyResult.status !== "fulfilled" ||
+      !Array.isArray(historyResult.value);
+    state.history = historyError ? [] : historyResult.value;
+    const snapshotLoaded = snapshotResult.status === "fulfilled";
+    if (snapshotLoaded) apply(snapshotResult.value);
+    refreshCharts();
+    renderStats();
+    route();
+    window.addEventListener("hashchange", route);
+    window.addEventListener("offline", () => {
+      setPill("#conn-pill", "Browser offline", "warn");
       setDataState(
-        "Sensor data could not be loaded. Check the server and try again.",
+        "Browser network is offline. Waiting for connectivity to return.",
+        "error",
+      );
+    });
+    window.addEventListener("online", () => {
+      setPill("#conn-pill", "Reconnecting", "warn");
+      setDataState("Network restored. Reconnecting to live telemetry.");
+      connect();
+    });
+    window.addEventListener("pagehide", () => {
+      clearTimeout(state.streamTimer);
+      state.stream?.close();
+    });
+    window.addEventListener("pageshow", connect);
+    connect();
+    loadAlerts();
+    if (historyError) {
+      setDataState(
+        "Sensor history could not be loaded. Live readings may still arrive over the stream.",
+        "error",
+      );
+    } else if (!snapshotLoaded) {
+      setDataState(
+        "Current status could not be loaded. Waiting for the live stream to recover.",
         "error",
       );
     }
-    route();
-    window.addEventListener("hashchange", route);
-    connect();
   }
 
   start();

@@ -143,7 +143,7 @@
             </div>
           </div>
           <div class="chart-card c-gas">
-            <h3>Gas sensor <small>reading</small></h3>
+            <h3>Gas sensor <small>raw</small></h3>
             <div class="chart-box"><canvas id="ov-gas"></canvas></div>
           </div>
         </section>
@@ -161,8 +161,12 @@
             <div class="chart-box tall"><canvas id="an-hum"></canvas></div>
           </div>
           <div class="chart-card c-gas">
-            <h3>Gas sensor history <small>reading</small></h3>
+            <h3>Gas sensor history <small>raw</small></h3>
             <div class="chart-box tall"><canvas id="an-gas"></canvas></div>
+          </div>
+          <div class="chart-card c-batt">
+            <h3>Battery history <small>%</small></h3>
+            <div class="chart-box tall"><canvas id="an-battery"></canvas></div>
           </div>
 
           <div class="toolbar">
@@ -222,11 +226,13 @@
         <!-- ===== camera ===== -->
         <section class="page" id="page-camera">
           <div class="cam">
-            <div class="cam-img"></div>
             <div class="cam-overlay">
               <span class="pill danger"><i class="dot"></i>Camera offline</span>
-              <h3>No live video yet</h3>
-              <p>ESP32-CAM integration will follow hardware testing.</p>
+              <h3>Camera streaming unavailable</h3>
+              <p>
+                No camera stream is configured for this service. Live video is
+                planned, not operational.
+              </p>
             </div>
           </div>
           <h2 class="sec" style="margin-top: 30px">
