@@ -1,55 +1,115 @@
 <!doctype html>
 <html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Sign in | DQ-LG1 LabGuard</title>
-  <meta name="robots" content="noindex">
-  <link rel="icon" href="/static/img/logo_mark_teal.png">
-  <link rel="stylesheet" href="/static/css/site.css">
-  <style>
-    body { min-height: 100vh; display: grid; place-items: center; padding: 24px; }
-    .card {
-      width: min(400px, 100%);
-      padding: 36px 32px 30px;
-      border-radius: 22px;
-      background: linear-gradient(160deg, var(--panel-2), var(--panel));
-      border: 1px solid var(--line);
-      box-shadow: 0 40px 90px -40px rgba(59, 130, 246, 0.5);
-    }
-    .card img.logo { height: 34px; width: auto; margin-bottom: 26px; }
-    h1 { font-family: var(--serif); font-size: 1.9rem; line-height: 1.1; color: #fff; }
-    p { color: var(--muted); margin-top: 8px; font-size: 14.5px; }
-    label { display: block; margin: 24px 0 8px; font-weight: 700; font-size: 13.5px; color: var(--soft); }
-    input {
-      width: 100%;
-      padding: 12px 14px;
-      border-radius: 12px;
-      border: 1px solid var(--line);
-      background: #0a1428;
-      color: #fff;
-      font: 500 15px var(--sans);
-    }
-    input:focus { outline: none; border-color: var(--teal); box-shadow: 0 0 0 3px rgba(34, 184, 207, 0.2); }
-    .btn { width: 100%; justify-content: center; margin-top: 18px; padding: 12px; }
-    .error { display: none; margin-top: 16px; padding: 10px 14px; border-radius: 10px; font-size: 14px; color: var(--danger); background: rgba(248, 113, 113, 0.1); border: 1px solid rgba(248, 113, 113, 0.4); }
-    .error.show { display: block; }
-    .back { display: block; text-align: center; margin-top: 18px; font-size: 14px; color: var(--muted); }
-  </style>
-</head>
-<body>
-  <form class="card" method="post" action="/login">
-    <img class="logo" src="/static/img/logo_name_white.png" alt="DataQay">
-    <h1>Control centre</h1>
-    <p>Sign in to view live readings from DQ-LG1.</p>
-    <label for="password">Password</label>
-    <input id="password" name="password" type="password" autocomplete="current-password" required autofocus>
-    <div class="error" id="err" role="alert">That password is not right. Try again.</div>
-    <button class="btn btn-primary" type="submit">Sign in</button>
-    <a class="back" href="/">Back to website</a>
-  </form>
-  <script>
-    if (new URLSearchParams(location.search).has("error")) document.getElementById("err").classList.add("show");
-  </script>
-</body>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Sign in | DQ-LG1 LabGuard</title>
+    <meta name="robots" content="noindex" />
+    <link rel="icon" href="/static/img/logo_mark_teal.png" />
+    <link rel="stylesheet" href="/static/css/site.css" />
+    <style>
+      body {
+        min-height: 100vh;
+        display: grid;
+        place-items: center;
+        padding: 24px;
+      }
+      .card {
+        width: min(400px, 100%);
+        padding: 36px 32px 30px;
+        border-radius: 22px;
+        background: linear-gradient(160deg, var(--panel-2), var(--panel));
+        border: 1px solid var(--line);
+        box-shadow: 0 40px 90px -40px rgba(59, 130, 246, 0.5);
+      }
+      .card img.logo {
+        height: 34px;
+        width: auto;
+        margin-bottom: 26px;
+      }
+      h1 {
+        font-family: var(--serif);
+        font-size: 1.9rem;
+        line-height: 1.1;
+        color: #fff;
+      }
+      p {
+        color: var(--muted);
+        margin-top: 8px;
+        font-size: 14.5px;
+      }
+      label {
+        display: block;
+        margin: 24px 0 8px;
+        font-weight: 700;
+        font-size: 13.5px;
+        color: var(--soft);
+      }
+      input {
+        width: 100%;
+        padding: 12px 14px;
+        border-radius: 12px;
+        border: 1px solid var(--line);
+        background: #0a1428;
+        color: #fff;
+        font: 500 15px var(--sans);
+      }
+      input:focus {
+        outline: none;
+        border-color: var(--teal);
+        box-shadow: 0 0 0 3px rgba(34, 184, 207, 0.2);
+      }
+      .btn {
+        width: 100%;
+        justify-content: center;
+        margin-top: 18px;
+        padding: 12px;
+      }
+      .error {
+        display: none;
+        margin-top: 16px;
+        padding: 10px 14px;
+        border-radius: 10px;
+        font-size: 14px;
+        color: var(--danger);
+        background: rgba(248, 113, 113, 0.1);
+        border: 1px solid rgba(248, 113, 113, 0.4);
+      }
+      .error.show {
+        display: block;
+      }
+      .back {
+        display: block;
+        text-align: center;
+        margin-top: 18px;
+        font-size: 14px;
+        color: var(--muted);
+      }
+    </style>
+  </head>
+  <body>
+    <form class="card" method="post" action="/login">
+      <img class="logo" src="/static/img/labguard_white.png" alt="LabGuard" />
+      <h1>Control centre</h1>
+      <p>Sign in to view live readings from DQ-LG1.</p>
+      <label for="password">Password</label>
+      <input
+        id="password"
+        name="password"
+        type="password"
+        autocomplete="current-password"
+        required
+        autofocus
+      />
+      <div class="error" id="err" role="alert">
+        That password is not right. Try again.
+      </div>
+      <button class="btn btn-primary" type="submit">Sign in</button>
+      <a class="back" href="/">Back to website</a>
+    </form>
+    <script>
+      if (new URLSearchParams(location.search).has("error"))
+        document.getElementById("err").classList.add("show");
+    </script>
+  </body>
 </html>
