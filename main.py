@@ -7,15 +7,22 @@ import asyncio
 import csv
 import io
 import json
+import logging
 import os
 import random
 import secrets
+import sqlite3
 from contextlib import asynccontextmanager
 from datetime import datetime, timedelta
 from pathlib import Path
 
 from fastapi import Depends, FastAPI, Form, Header, HTTPException, Query, Request
-from fastapi.responses import FileResponse, RedirectResponse, Response, StreamingResponse
+from fastapi.responses import (
+    FileResponse,
+    JSONResponse,
+    RedirectResponse,
+    StreamingResponse,
+)
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from starlette.middleware.sessions import SessionMiddleware
@@ -24,14 +31,42 @@ import db
 
 BASE = Path(__file__).resolve().parent
 STATIC = BASE / "static"
+logger = logging.getLogger(__name__)
 
 # ---------- configuration (see .env.example) ----------
-DASHBOARD_PASSWORD = os.getenv("DASHBOARD_PASSWORD", "")      # empty = dashboard is open
-SECRET_KEY = os.getenv("SECRET_KEY", "dev-only-change-me")
-DEVICE_API_KEY = os.getenv("DEVICE_API_KEY", "dq-lg1-dev-key")  # the ESP32 sends this
+IS_PRODUCTION = (
+    os.getenv("ENVIRONMENT", "").lower() == "production"
+    or os.getenv("RENDER", "").lower() == "true"
+)
+DASHBOARD_PASSWORD = os.getenv("DASHBOARD_PASSWORD", "")
+SECRET_KEY_CONFIGURED = bool(os.getenv("SECRET_KEY"))
+SECRET_KEY = os.getenv("SECRET_KEY") or secrets.token_urlsafe(32)
+DEVICE_API_KEY = os.getenv("DEVICE_API_KEY", "")
 SIMULATION = os.getenv("SIMULATION", "1") == "1"
 SIM_INTERVAL = 5            # seconds between simulated readings
 HARDWARE_TIMEOUT = 30       # seconds without a hardware reading before it counts as offline
+
+if IS_PRODUCTION:
+    insecure_settings = []
+
+    def is_placeholder(value):
+        return value.lower().startswith(("change-", "replace-"))
+
+    if len(DASHBOARD_PASSWORD) < 12 or is_placeholder(DASHBOARD_PASSWORD):
+        insecure_settings.append("DASHBOARD_PASSWORD (minimum 12 characters)")
+    if (
+        not SECRET_KEY_CONFIGURED
+        or len(SECRET_KEY) < 32
+        or is_placeholder(SECRET_KEY)
+    ):
+        insecure_settings.append("SECRET_KEY (minimum 32 characters)")
+    if len(DEVICE_API_KEY) < 24 or is_placeholder(DEVICE_API_KEY):
+        insecure_settings.append("DEVICE_API_KEY (minimum 24 characters)")
+    if insecure_settings:
+        raise RuntimeError(
+            "Set secure production environment values: "
+            + ", ".join(insecure_settings)
+        )
 
 
 # ---------- simulator ----------
@@ -59,16 +94,16 @@ class Simulator:
             humidity=round(self.humidity, 1),
             gas_level=int(self.gas),
             battery=int(self.battery),
-            robot_status=random.choice(["PATROLLING", "PATROLLING", "MOVING", "SCANNING"]),
-            obstacle=random.random() < 0.2,
+            robot_status="SIMULATED",
+            obstacle=None,
         )
 
 
 sim = None
 
 
-def hardware_online() -> bool:
-    last = db.latest_reading()
+def hardware_online(reading=None) -> bool:
+    last = reading or db.latest_reading()
     if not last or last["source"] != "hardware":
         return False
     age = datetime.now() - datetime.fromisoformat(last["timestamp"])
@@ -85,15 +120,34 @@ def ingest(data: dict, source: str, timestamp=None, run_alerts=True) -> dict:
 def snapshot(reading=None) -> dict:
     reading = reading or db.latest_reading()
     if not reading:
-        return {"reading": None}
-    active = db.current_alerts(reading)
-    online = hardware_online()
+        return {
+            "reading": None,
+            "alerts": [],
+            "counts": db.alert_counts(),
+            "limits": db.LIMITS,
+            "mode": "Simulation" if SIMULATION else "Disconnected",
+            "hardware_online": False,
+        }
+    online = hardware_online(reading)
+    inactive_source = reading["source"] == "imported" or (
+        reading["source"] == "hardware" and not online
+    )
+    active = [] if inactive_source else db.current_alerts(reading)
+    mode = (
+        "Live hardware"
+        if online
+        else "Simulation"
+        if reading["source"] == "simulation"
+        else "Imported history"
+        if reading["source"] == "imported"
+        else "Disconnected"
+    )
     return {
         "reading": reading,
         "alerts": [{"type": t, "reading": r, "severity": s} for t, r, s in active],
         "counts": db.alert_counts(),
         "limits": db.LIMITS,
-        "mode": "Live hardware" if online else "Simulation",
+        "mode": mode,
         "hardware_online": online,
     }
 
@@ -129,7 +183,12 @@ async def lifespan(_app):
 
 
 app = FastAPI(title="DQ-LG1 LabGuard", lifespan=lifespan)
-app.add_middleware(SessionMiddleware, secret_key=SECRET_KEY, max_age=60 * 60 * 12)
+app.add_middleware(
+    SessionMiddleware,
+    secret_key=SECRET_KEY,
+    max_age=60 * 60 * 12,
+    https_only=IS_PRODUCTION,
+)
 app.mount("/static", StaticFiles(directory=STATIC), name="static")
 
 
@@ -141,6 +200,15 @@ def authed(request: Request) -> bool:
 def require_auth(request: Request):
     if not authed(request):
         raise HTTPException(status_code=401, detail="Login required")
+
+
+@app.exception_handler(sqlite3.Error)
+async def database_error_handler(_request: Request, _error: sqlite3.Error):
+    logger.error("Database operation failed")
+    return JSONResponse(
+        status_code=503,
+        content={"detail": "Database unavailable"},
+    )
 
 
 # ---------- pages ----------
@@ -165,7 +233,11 @@ def login_page(request: Request):
 
 @app.post("/login", include_in_schema=False)
 def login(request: Request, password: str = Form(...)):
-    if DASHBOARD_PASSWORD and secrets.compare_digest(password, DASHBOARD_PASSWORD):
+    password_matches = secrets.compare_digest(
+        password.encode("utf-8"), DASHBOARD_PASSWORD.encode("utf-8")
+    )
+    if DASHBOARD_PASSWORD and password_matches:
+        request.session.clear()
         request.session["auth"] = True
         return RedirectResponse("/dashboard", status_code=303)
     return RedirectResponse("/login?error=1", status_code=303)
@@ -179,24 +251,37 @@ def logout(request: Request):
 
 @app.get("/health", include_in_schema=False)
 def health():
-    return {"status": "ok"}
+    try:
+        with db.connect() as connection:
+            connection.execute("SELECT 1").fetchone()
+    except sqlite3.Error as error:
+        raise HTTPException(
+            status_code=503, detail="Database unavailable"
+        ) from error
+    return {"status": "ok", "database": "ok"}
 
 
 # ---------- public API (landing page) ----------
 @app.get("/api/public/snapshot")
-def public_snapshot():
+def public_snapshot(request: Request):
+    if DASHBOARD_PASSWORD and not authed(request):
+        return {"available": False, "protected": True}
     snap = snapshot()
     r = snap.get("reading")
     if not r:
-        return {"available": False}
+        return {
+            "available": False,
+            "mode": snap["mode"],
+            "hardware_online": False,
+        }
     return {
         "available": True,
         "temperature": r["temperature"],
         "humidity": r["humidity"],
         "gas_level": r["gas_level"],
-        "battery": r["battery"],
-        "robot_status": r["robot_status"].title(),
         "mode": snap["mode"],
+        "source": r["source"],
+        "hardware_online": snap["hardware_online"],
         "timestamp": r["timestamp"],
     }
 
@@ -223,13 +308,16 @@ async def api_stream(request: Request):
 
     async def events():
         last_id = None
+        last_online = None
         idle = 0
         while True:
             if await request.is_disconnected():
                 break
             latest = await asyncio.to_thread(db.latest_reading)
-            if latest and latest["id"] != last_id:
+            online = await asyncio.to_thread(hardware_online, latest)
+            if latest and (latest["id"] != last_id or online != last_online):
                 last_id = latest["id"]
+                last_online = online
                 idle = 0
                 snap = await asyncio.to_thread(snapshot, latest)
                 yield f"data: {json.dumps(snap)}\n\n"
@@ -247,27 +335,66 @@ async def api_stream(request: Request):
     )
 
 
-def csv_response(rows, filename):
-    buf = io.StringIO()
-    if rows:
-        writer = csv.DictWriter(buf, fieldnames=list(rows[0].keys()))
+def csv_response(rows, filename, fieldnames, transform):
+    def content():
+        buf = io.StringIO(newline="")
+        writer = csv.DictWriter(buf, fieldnames=fieldnames)
         writer.writeheader()
-        writer.writerows(rows)
-    return Response(
-        buf.getvalue(),
-        media_type="text/csv",
+        yield buf.getvalue()
+        formula_prefixes = ("=", "+", "-", "@", "\t", "\r")
+        for row in rows:
+            buf.seek(0)
+            buf.truncate(0)
+            values = transform(row)
+            for key, value in values.items():
+                is_formula = (
+                    isinstance(value, str)
+                    and value.lstrip(" \t\r\n").startswith(formula_prefixes)
+                )
+                if is_formula:
+                    values[key] = "'" + value
+            writer.writerow(values)
+            yield buf.getvalue()
+
+    return StreamingResponse(
+        content(),
+        media_type="text/csv; charset=utf-8",
         headers={"Content-Disposition": f'attachment; filename="{filename}"'},
     )
 
 
 @app.get("/api/export/sensors.csv", dependencies=[Depends(require_auth)])
 def export_sensors():
-    return csv_response(db.sensor_history(5000), "dq_lg1_sensor_data.csv")
+    fields = [
+        "timestamp", "temperature_c", "humidity_percent", "gas_level_raw",
+        "battery_percent", "robot_status", "obstacle", "source",
+    ]
+    return csv_response(
+        db.iter_sensor_history(),
+        "dq_lg1_sensor_data.csv",
+        fields,
+        lambda row: {
+            "timestamp": row["timestamp"],
+            "temperature_c": row["temperature"],
+            "humidity_percent": row["humidity"],
+            "gas_level_raw": row["gas_level"],
+            "battery_percent": row["battery"],
+            "robot_status": row["robot_status"],
+            "obstacle": "" if row["obstacle"] < 0 else bool(row["obstacle"]),
+            "source": row["source"],
+        },
+    )
 
 
 @app.get("/api/export/alerts.csv", dependencies=[Depends(require_auth)])
 def export_alerts():
-    return csv_response(db.alert_history(5000), "dq_lg1_alert_history.csv")
+    fields = ["alert_type", "reading", "status", "created_at", "resolved_at"]
+    return csv_response(
+        db.iter_alert_history(),
+        "dq_lg1_alert_history.csv",
+        fields,
+        lambda row: {field: row[field] for field in fields},
+    )
 
 
 # ---------- device API (the ESP32 posts here) ----------
@@ -276,13 +403,24 @@ class ReadingIn(BaseModel):
     humidity: float = Field(ge=0, le=100)
     gas_level: int = Field(ge=0, le=10000)
     battery: int = Field(ge=0, le=100)
-    robot_status: str = Field(default="PATROLLING", max_length=24)
-    obstacle: bool = False
+    robot_status: str = Field(
+        default="UNKNOWN",
+        max_length=24,
+        pattern=r"^[A-Za-z][A-Za-z0-9 _-]{0,23}$",
+    )
+    obstacle: bool | None = None
 
 
 @app.post("/api/readings", status_code=201)
 def post_reading(payload: ReadingIn, x_api_key: str = Header(default="")):
-    if not secrets.compare_digest(x_api_key, DEVICE_API_KEY):
+    if not DEVICE_API_KEY:
+        raise HTTPException(
+            status_code=503,
+            detail="Device ingestion is not configured",
+        )
+    if not secrets.compare_digest(
+        x_api_key.encode("utf-8"), DEVICE_API_KEY.encode("utf-8")
+    ):
         raise HTTPException(status_code=401, detail="Invalid device key")
     data = payload.model_dump()
     data["robot_status"] = data["robot_status"].upper()

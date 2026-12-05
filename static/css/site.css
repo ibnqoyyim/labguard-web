@@ -27,6 +27,12 @@
   --ok: #34d399;
   --warn: #fbbf24;
   --danger: #f87171;
+  /* identity colours (never used for alert status) */
+  --orange: #fb923c;
+  --sky: #38bdf8;
+  --violet: #a78bfa;
+  --pink: #f472b6;
+  --grad: linear-gradient(100deg, #22b8cf 0%, #3b82f6 45%, #a78bfa 100%);
   --radius: 16px;
   --sans: "Manrope", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --serif: "Fraunces", Georgia, "Times New Roman", serif;
@@ -41,8 +47,10 @@ body {
   font-family: var(--sans);
   color: var(--text);
   background:
-    radial-gradient(900px 420px at 85% -8%, rgba(59, 130, 246, 0.16), transparent 60%),
-    radial-gradient(700px 380px at 0% 0%, rgba(34, 184, 207, 0.08), transparent 60%),
+    radial-gradient(900px 480px at 88% -8%, rgba(167, 139, 250, 0.20), transparent 60%),
+    radial-gradient(800px 420px at 0% 0%, rgba(34, 184, 207, 0.14), transparent 60%),
+    radial-gradient(700px 500px at 100% 70%, rgba(59, 130, 246, 0.12), transparent 60%),
+    radial-gradient(600px 400px at 0% 100%, rgba(251, 146, 60, 0.07), transparent 60%),
     var(--ink);
   background-attachment: fixed;
   line-height: 1.55;
@@ -113,4 +121,19 @@ h1, h2, h3, p { margin: 0; }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   * { transition: none !important; animation: none !important; }
+}
+
+/* sensor identity hues */
+.c-temp { --hue: var(--orange); }
+.c-hum { --hue: var(--sky); }
+.c-gas { --hue: var(--violet); }
+.c-batt { --hue: var(--ok); }
+.c-nav { --hue: var(--pink); }
+.c-cam { --hue: var(--teal); }
+
+.grad {
+  background: var(--grad);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
 }

@@ -24,6 +24,7 @@ def connect():
 
 
 def initialize_db():
+    DB_PATH.parent.mkdir(parents=True, exist_ok=True)
     with connect() as c:
         c.execute(
             """CREATE TABLE IF NOT EXISTS sensor_readings (
@@ -64,7 +65,10 @@ def save_reading(temperature, humidity, gas_level, battery,
             """INSERT INTO sensor_readings
                (timestamp, temperature, humidity, gas_level, battery, robot_status, obstacle, source)
                VALUES (?,?,?,?,?,?,?,?)""",
-            (ts, temperature, humidity, gas_level, battery, robot_status, int(obstacle), source),
+            (
+                ts, temperature, humidity, gas_level, battery, robot_status,
+                -1 if obstacle is None else int(obstacle), source,
+            ),
         )
         row = c.execute("SELECT * FROM sensor_readings WHERE id=?", (cur.lastrowid,)).fetchone()
     return dict(row)
@@ -84,6 +88,12 @@ def sensor_history(limit=100):
     return [dict(r) for r in reversed(rows)]  # oldest first, ready for charts
 
 
+def iter_sensor_history():
+    with connect() as c:
+        for row in c.execute("SELECT * FROM sensor_readings ORDER BY id"):
+            yield dict(row)
+
+
 def current_alerts(reading: dict):
     """Which alert conditions does this reading trigger right now?"""
     found = []
@@ -93,7 +103,7 @@ def current_alerts(reading: dict):
         found.append(("HIGH HUMIDITY", f"{reading['humidity']}%", "warn"))
     if reading["gas_level"] >= LIMITS["gas"]:
         found.append(("ELEVATED GAS READING", str(reading["gas_level"]), "danger"))
-    if reading["obstacle"]:
+    if reading["obstacle"] == 1:
         found.append(("OBSTACLE DETECTED", "Navigation warning", "warn"))
     if reading["battery"] <= LIMITS["battery"]:
         found.append(("LOW BATTERY", f"{reading['battery']}%", "danger"))
@@ -128,6 +138,12 @@ def alert_history(limit=200):
     with connect() as c:
         rows = c.execute("SELECT * FROM alerts ORDER BY id DESC LIMIT ?", (limit,)).fetchall()
     return [dict(r) for r in rows]
+
+
+def iter_alert_history():
+    with connect() as c:
+        for row in c.execute("SELECT * FROM alerts ORDER BY id DESC"):
+            yield dict(row)
 
 
 def alert_counts():

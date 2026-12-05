@@ -1,162 +1,268 @@
 <!doctype html>
 <html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Control Centre | DQ-LG1 LabGuard</title>
-  <meta name="theme-color" content="#0a1222">
-  <meta name="robots" content="noindex">
-  <link rel="icon" href="/static/img/logo_mark_teal.png">
-  <link rel="preload" href="/static/fonts/manrope-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="/static/css/site.css">
-  <link rel="stylesheet" href="/static/css/dashboard.css">
-</head>
-<body>
-<div class="app">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Control Centre | DQ-LG1 LabGuard</title>
+    <meta name="theme-color" content="#0a1222" />
+    <meta name="robots" content="noindex" />
+    <link rel="icon" href="/static/img/logo_mark_teal.png" />
+    <link
+      rel="preload"
+      href="/static/fonts/manrope-latin-wght-normal.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link rel="stylesheet" href="/static/css/site.css" />
+    <link rel="stylesheet" href="/static/css/dashboard.css" />
+  </head>
+  <body>
+    <div class="app">
+      <!-- ================= sidebar ================= -->
+      <aside class="sidebar">
+        <a class="side-brand" href="/" aria-label="DataQay website"
+          ><img src="/static/img/logo_name_white.png" alt="DataQay"
+        /></a>
+        <div class="side-sub">Infotech Limited</div>
 
-  <!-- ================= sidebar ================= -->
-  <aside class="sidebar">
-    <a class="side-brand" href="/" aria-label="DataQay website"><img src="/static/img/logo_name_white.png" alt="DataQay"></a>
-    <div class="side-sub">Infotech Limited</div>
+        <div class="side-head">DQ-LG1 control</div>
+        <nav class="side-nav" aria-label="Dashboard pages">
+          <a href="#overview" data-page="overview">
+            <svg viewBox="0 0 24 24">
+              <rect x="4" y="4" width="7" height="7" rx="1.5" />
+              <rect x="13" y="4" width="7" height="7" rx="1.5" />
+              <rect x="4" y="13" width="7" height="7" rx="1.5" />
+              <rect x="13" y="13" width="7" height="7" rx="1.5" />
+            </svg>
+            Overview
+          </a>
+          <a href="#analytics" data-page="analytics">
+            <svg viewBox="0 0 24 24">
+              <path d="M4 19V5M4 19h16M8 15l3-4 3 2 4-6" />
+            </svg>
+            Sensor analytics
+          </a>
+          <a href="#alerts" data-page="alerts">
+            <svg viewBox="0 0 24 24">
+              <path
+                d="M6 16v-5a6 6 0 1 1 12 0v5l1.5 2h-15zM10 20a2 2 0 0 0 4 0"
+              />
+            </svg>
+            Alert history
+            <span class="badge" id="nav-badge" hidden>0</span>
+          </a>
+          <a href="#camera" data-page="camera">
+            <svg viewBox="0 0 24 24">
+              <path d="M4 8h3l2-2.5h6L17 8h3v11H4z" />
+              <circle cx="12" cy="13" r="3.5" />
+            </svg>
+            Robot camera
+          </a>
+        </nav>
 
-    <div class="side-head">DQ-LG1 control</div>
-    <nav class="side-nav" aria-label="Dashboard pages">
-      <a href="#overview" data-page="overview">
-        <svg viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg>
-        Overview
-      </a>
-      <a href="#analytics" data-page="analytics">
-        <svg viewBox="0 0 24 24"><path d="M4 19V5M4 19h16M8 15l3-4 3 2 4-6"/></svg>
-        Sensor analytics
-      </a>
-      <a href="#alerts" data-page="alerts">
-        <svg viewBox="0 0 24 24"><path d="M6 16v-5a6 6 0 1 1 12 0v5l1.5 2h-15zM10 20a2 2 0 0 0 4 0"/></svg>
-        Alert history
-        <span class="badge" id="nav-badge" hidden>0</span>
-      </a>
-      <a href="#camera" data-page="camera">
-        <svg viewBox="0 0 24 24"><path d="M4 8h3l2-2.5h6L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
-        Robot camera
-      </a>
-    </nav>
-
-    <div class="side-head side-info">System information</div>
-    <div class="side-info">
-      <div class="kv"><span>Model</span><span>DQ-LG1</span></div>
-      <div class="kv"><span>Version</span><span>4.0</span></div>
-      <div class="kv"><span>Mode</span><span id="side-mode" style="color:var(--blue)">--</span></div>
-      <div class="kv"><span>Database</span><span style="color:var(--ok)">SQLite</span></div>
-      <div class="kv"><span>Hardware</span><span id="side-hw" style="color:var(--danger)">Offline</span></div>
-    </div>
-
-    <div class="side-foot">
-      <a href="/">Back to website</a>
-      <a href="/logout">Log out</a>
-      <div class="tag">Autonomous Intelligence.<br>Smarter Laboratories.</div>
-    </div>
-  </aside>
-
-  <!-- ================= main ================= -->
-  <main class="main">
-    <div class="topbar">
-      <div>
-        <h1 id="page-title">Live system overview</h1>
-        <p>DQ-LG1 autonomous laboratory monitoring system</p>
-      </div>
-      <div class="status" aria-live="polite">
-        <span class="pill info" id="mode-pill"><i class="dot"></i><span>Simulation mode</span></span>
-        <span class="pill danger" id="hw-pill"><i class="dot"></i><span>Hardware offline</span></span>
-        <span class="pill" id="conn-pill"><i class="dot"></i><span>Connecting</span></span>
-      </div>
-    </div>
-
-    <!-- ===== overview ===== -->
-    <section class="page" id="page-overview">
-      <h2 class="sec">Right now</h2>
-      <div class="kpis" id="kpis"></div>
-
-      <div class="two" style="margin-top:30px">
-        <div>
-          <h2 class="sec">Robot navigation</h2>
-          <div class="panel" id="nav-panel"></div>
+        <div class="side-head side-info">System information</div>
+        <div class="side-info">
+          <div class="kv"><span>Model</span><span>DQ-LG1</span></div>
+          <div class="kv"><span>Version</span><span>4.0</span></div>
+          <div class="kv">
+            <span>Mode</span
+            ><span id="side-mode" style="color: var(--blue)">--</span>
+          </div>
+          <div class="kv">
+            <span>Database</span><span style="color: var(--ok)">SQLite</span>
+          </div>
+          <div class="kv">
+            <span>Hardware</span
+            ><span id="side-hw" style="color: var(--danger)">Offline</span>
+          </div>
         </div>
-        <div>
-          <h2 class="sec">Environmental alerts</h2>
-          <div id="alert-list"></div>
+
+        <div class="side-foot">
+          <a href="/">Back to website</a>
+          <a href="/logout">Log out</a>
+          <div class="tag">
+            Autonomous Intelligence.<br />Smarter Laboratories.
+          </div>
         </div>
-      </div>
+      </aside>
 
-      <h2 class="sec">Recent sensor trends</h2>
-      <div class="charts-2">
-        <div class="chart-card"><h3>Temperature <small>°C</small></h3><div class="chart-box"><canvas id="ov-temp"></canvas></div></div>
-        <div class="chart-card"><h3>Humidity <small>%</small></h3><div class="chart-box"><canvas id="ov-hum"></canvas></div></div>
-      </div>
-      <div class="chart-card"><h3>Gas sensor <small>reading</small></h3><div class="chart-box"><canvas id="ov-gas"></canvas></div></div>
-    </section>
-
-    <!-- ===== analytics ===== -->
-    <section class="page" id="page-analytics">
-      <div class="stats" id="stats"></div>
-
-      <div class="chart-card"><h3>Temperature history <small>°C</small></h3><div class="chart-box tall"><canvas id="an-temp"></canvas></div></div>
-      <div class="chart-card"><h3>Humidity history <small>%</small></h3><div class="chart-box tall"><canvas id="an-hum"></canvas></div></div>
-      <div class="chart-card"><h3>Gas sensor history <small>reading</small></h3><div class="chart-box tall"><canvas id="an-gas"></canvas></div></div>
-
-      <div class="toolbar">
-        <h2 class="sec">Stored sensor records</h2>
-        <a class="btn btn-outline" href="/api/export/sensors.csv" download>Download sensor data CSV</a>
-      </div>
-      <div class="table-wrap">
-        <table>
-          <thead><tr><th>Time</th><th>Temperature °C</th><th>Humidity %</th><th>Gas</th><th>Battery %</th><th>Robot</th><th>Source</th></tr></thead>
-          <tbody id="records"></tbody>
-        </table>
-      </div>
-    </section>
-
-    <!-- ===== alerts ===== -->
-    <section class="page" id="page-alerts">
-      <div class="stats" style="grid-template-columns:repeat(2,1fr)" id="alert-stats"></div>
-      <div class="toolbar">
-        <h2 class="sec">System alert history</h2>
-        <a class="btn btn-outline" href="/api/export/alerts.csv" download>Download alert history CSV</a>
-      </div>
-      <div class="table-wrap">
-        <table>
-          <thead><tr><th>Alert</th><th>Reading</th><th>Status</th><th>Raised</th><th>Resolved</th></tr></thead>
-          <tbody id="alert-rows"></tbody>
-        </table>
-      </div>
-    </section>
-
-    <!-- ===== camera ===== -->
-    <section class="page" id="page-camera">
-      <div class="cam">
-        <div class="cam-img"></div>
-        <div class="cam-overlay">
-          <span class="pill danger"><i class="dot"></i>Camera offline</span>
-          <h3>No live video yet</h3>
-          <p>ESP32-CAM integration will follow hardware testing.</p>
+      <!-- ================= main ================= -->
+      <main class="main">
+        <div class="topbar">
+          <div>
+            <h1 id="page-title">Live system overview</h1>
+            <p>DQ-LG1 laboratory monitoring service</p>
+          </div>
+          <div class="status" aria-live="polite">
+            <span class="pill info" id="mode-pill"
+              ><i class="dot"></i><span>Simulation mode</span></span
+            >
+            <span class="pill danger" id="hw-pill"
+              ><i class="dot"></i><span>Hardware offline</span></span
+            >
+            <span class="pill" id="conn-pill"
+              ><i class="dot"></i><span>Connecting to server</span></span
+            >
+          </div>
         </div>
-      </div>
-      <h2 class="sec" style="margin-top:30px">Planned camera capabilities</h2>
-      <div class="caps">
-        <div class="cap"><b>Live video monitoring</b><span>Stream the lab floor from the robot.</span></div>
-        <div class="cap"><b>Laboratory object detection</b><span>Recognise equipment and obstacles.</span></div>
-        <div class="cap"><b>PPE detection</b><span>Where supported by the AI model.</span></div>
-        <div class="cap"><b>Visual event monitoring</b><span>Flag spills, movement and changes.</span></div>
-        <div class="cap"><b>Camera-based safety alerts</b><span>Raise alerts from what the robot sees.</span></div>
-      </div>
-    </section>
+        <div
+          class="state-message"
+          id="data-state"
+          role="status"
+          aria-live="polite"
+        >
+          Loading sensor data...
+        </div>
 
-    <div class="foot">
-      <span>DATAQAY INFOTECH LIMITED. DQ-LG1 control centre.</span>
-      <span>Last update <b id="last-update">--</b></span>
+        <!-- ===== overview ===== -->
+        <section class="page" id="page-overview">
+          <h2 class="sec">Right now</h2>
+          <div class="kpis" id="kpis"></div>
+
+          <div class="two" style="margin-top: 30px">
+            <div>
+              <h2 class="sec">Robot telemetry</h2>
+              <div class="panel" id="nav-panel"></div>
+            </div>
+            <div>
+              <h2 class="sec">Environmental alerts</h2>
+              <div id="alert-list"></div>
+            </div>
+          </div>
+
+          <h2 class="sec">Recent sensor trends</h2>
+          <div class="charts-2">
+            <div class="chart-card c-temp">
+              <h3>Temperature <small>°C</small></h3>
+              <div class="chart-box"><canvas id="ov-temp"></canvas></div>
+            </div>
+            <div class="chart-card c-hum">
+              <h3>Humidity <small>%</small></h3>
+              <div class="chart-box"><canvas id="ov-hum"></canvas></div>
+            </div>
+          </div>
+          <div class="chart-card c-gas">
+            <h3>Gas sensor <small>reading</small></h3>
+            <div class="chart-box"><canvas id="ov-gas"></canvas></div>
+          </div>
+        </section>
+
+        <!-- ===== analytics ===== -->
+        <section class="page" id="page-analytics">
+          <div class="stats" id="stats"></div>
+
+          <div class="chart-card c-temp">
+            <h3>Temperature history <small>°C</small></h3>
+            <div class="chart-box tall"><canvas id="an-temp"></canvas></div>
+          </div>
+          <div class="chart-card c-hum">
+            <h3>Humidity history <small>%</small></h3>
+            <div class="chart-box tall"><canvas id="an-hum"></canvas></div>
+          </div>
+          <div class="chart-card c-gas">
+            <h3>Gas sensor history <small>reading</small></h3>
+            <div class="chart-box tall"><canvas id="an-gas"></canvas></div>
+          </div>
+
+          <div class="toolbar">
+            <h2 class="sec">Latest 50 sensor records</h2>
+            <a class="btn btn-outline" href="/api/export/sensors.csv" download
+              >Download sensor data CSV</a
+            >
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Time</th>
+                  <th>Temperature °C</th>
+                  <th>Humidity %</th>
+                  <th>Gas</th>
+                  <th>Battery %</th>
+                  <th>Robot</th>
+                  <th>Source</th>
+                </tr>
+              </thead>
+              <tbody id="records"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- ===== alerts ===== -->
+        <section class="page" id="page-alerts">
+          <div
+            class="stats"
+            style="grid-template-columns: repeat(2, 1fr)"
+            id="alert-stats"
+          ></div>
+          <div class="toolbar">
+            <h2 class="sec">System alert history</h2>
+            <a class="btn btn-outline" href="/api/export/alerts.csv" download
+              >Download alert history CSV</a
+            >
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Alert</th>
+                  <th>Reading</th>
+                  <th>Severity</th>
+                  <th>Status</th>
+                  <th>Raised</th>
+                  <th>Resolved</th>
+                </tr>
+              </thead>
+              <tbody id="alert-rows"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- ===== camera ===== -->
+        <section class="page" id="page-camera">
+          <div class="cam">
+            <div class="cam-img"></div>
+            <div class="cam-overlay">
+              <span class="pill danger"><i class="dot"></i>Camera offline</span>
+              <h3>No live video yet</h3>
+              <p>ESP32-CAM integration will follow hardware testing.</p>
+            </div>
+          </div>
+          <h2 class="sec" style="margin-top: 30px">
+            Planned camera capabilities
+          </h2>
+          <div class="caps">
+            <div class="cap">
+              <b>Live video monitoring</b
+              ><span>Stream the lab floor from the robot.</span>
+            </div>
+            <div class="cap">
+              <b>Laboratory object detection</b
+              ><span>Recognise equipment and obstacles.</span>
+            </div>
+            <div class="cap">
+              <b>PPE detection</b><span>Where supported by the AI model.</span>
+            </div>
+            <div class="cap">
+              <b>Visual event monitoring</b
+              ><span>Flag spills, movement and changes.</span>
+            </div>
+            <div class="cap">
+              <b>Camera-based safety alerts</b
+              ><span>Raise alerts from what the robot sees.</span>
+            </div>
+          </div>
+        </section>
+
+        <div class="foot">
+          <span>DATAQAY INFOTECH LIMITED. DQ-LG1 control centre.</span>
+          <span>Last update <b id="last-update">--</b></span>
+        </div>
+      </main>
     </div>
-  </main>
-</div>
 
-<script src="/static/js/vendor/chart.umd.min.js"></script>
-<script src="/static/js/dashboard.js"></script>
-</body>
+    <script src="/static/js/vendor/chart.umd.min.js"></script>
+    <script src="/static/js/dashboard.js"></script>
+  </body>
 </html>

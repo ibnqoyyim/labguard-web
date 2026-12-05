@@ -60,7 +60,7 @@ def main():
         new.executemany(
             """INSERT INTO sensor_readings
                (timestamp, temperature, humidity, gas_level, battery, robot_status, obstacle, source)
-               VALUES (?,?,?,?,?, 'PATROLLING', 0, 'simulation')""",
+               VALUES (?,?,?,?,?, 'UNKNOWN', -1, 'imported')""",
             [(r["timestamp"], r["temperature"], r["humidity"], r["gas_level"], r["battery"]) for r in readings],
         )
         new.executemany(
