@@ -3,22 +3,28 @@
 import os
 import sqlite3
 from contextlib import contextmanager
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 
 DB_PATH = Path(os.getenv("LABGUARD_DB", Path(__file__).resolve().parent / "labguard.db"))
 
 # Alert thresholds (single source of truth for the API and the dashboard)
 LIMITS = {"temperature": 32.0, "humidity": 70.0, "gas": 450, "battery": 20}
+SQLITE_TIMEOUT_SECONDS = 30
 
 
 @contextmanager
 def connect():
-    conn = sqlite3.connect(DB_PATH, timeout=10)
-    conn.row_factory = sqlite3.Row
+    conn = sqlite3.connect(DB_PATH, timeout=SQLITE_TIMEOUT_SECONDS)
     try:
+        conn.row_factory = sqlite3.Row
+        conn.execute(f"PRAGMA busy_timeout = {SQLITE_TIMEOUT_SECONDS * 1000}")
+        conn.execute("PRAGMA foreign_keys = ON")
         yield conn
         conn.commit()
+    except Exception:
+        conn.rollback()
+        raise
     finally:
         conn.close()
 
@@ -26,6 +32,8 @@ def connect():
 def initialize_db():
     DB_PATH.parent.mkdir(parents=True, exist_ok=True)
     with connect() as c:
+        c.execute("PRAGMA journal_mode = WAL")
+        c.execute("PRAGMA synchronous = NORMAL")
         c.execute(
             """CREATE TABLE IF NOT EXISTS sensor_readings (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -53,7 +61,7 @@ def initialize_db():
 
 
 def now_iso() -> str:
-    return datetime.now().isoformat(timespec="seconds")
+    return datetime.now(timezone.utc).isoformat(timespec="seconds")
 
 
 def save_reading(temperature, humidity, gas_level, battery,
@@ -118,6 +126,7 @@ def update_alerts(active):
     active_types = {a[0] for a in active}
     ts = now_iso()
     with connect() as c:
+        c.execute("BEGIN IMMEDIATE")
         open_rows = c.execute("SELECT id, alert_type FROM alerts WHERE status='ACTIVE'").fetchall()
         open_types = {r["alert_type"] for r in open_rows}
 
@@ -127,6 +136,7 @@ def update_alerts(active):
                     "INSERT INTO alerts (alert_type, reading, status, created_at) VALUES (?,?,?,?)",
                     (alert_type, reading, "ACTIVE", ts),
                 )
+                open_types.add(alert_type)
         for r in open_rows:
             if r["alert_type"] not in active_types:
                 c.execute(

@@ -6,7 +6,7 @@ Public website (`/`) plus a live control centre (`/dashboard`) for the DQ-LG1 ro
 
 ```bash
 pip install -r requirements.txt
-python -m uvicorn main:app --reload
+python -m uvicorn main:app --reload --env-file .env
 ```
 
 Open the website at `http://localhost:8000` and the control centre at
@@ -38,31 +38,59 @@ Copy the values from `.env.example` into your environment (or your host's settin
 | `SIMULATION`         | `1` fills in simulated data when no robot is connected                   |
 | `LABGUARD_DB`        | Path of the SQLite file (put it on a persistent disk)                    |
 
+`HARDWARE_TIMEOUT_SECONDS` sets the stale-device threshold in seconds and
+defaults to `30`. Freshness uses the server's UTC receipt time rather than the
+device-supplied timestamp.
+
 On Render and in production mode, the app refuses to start unless the dashboard
 password is at least 12 characters, the session key is at least 32 characters, and
 the device API key is at least 24 characters. Use unique random values, not the
 examples in `.env.example`. Production session cookies are HTTPS-only.
 
+For local PowerShell testing, set values in the same terminal before starting the
+app. Choose your own dashboard password; generate separate session and device
+keys with the commands below. These values apply only to that terminal session.
+
+```powershell
+$env:DASHBOARD_PASSWORD = "<your-dashboard-password>"
+$env:SECRET_KEY = python -c "import secrets; print(secrets.token_urlsafe(32))"
+$env:DEVICE_API_KEY = python -c "import secrets; print(secrets.token_urlsafe(32))"
+python -m uvicorn main:app --reload
+```
+
 ## Connect the real robot
 
 The ESP32 sends a reading every few seconds:
 
+Generate a random key and configure the same value for the FastAPI service and
+the device. Keep it in environment or device configuration, not in source files:
+
+```bash
+export DEVICE_API_KEY="$(python -c 'import secrets; print(secrets.token_urlsafe(32))')"
+```
+
 ```bash
 curl -X POST http://localhost:8000/api/readings \
   -H "Content-Type: application/json" \
-  -H "X-API-Key: dq-lg1-dev-key" \
+  -H "X-API-Key: ${DEVICE_API_KEY}" \
   -d '{"temperature": 28.4, "humidity": 67.0, "gas_level": 310, "battery": 92,
        "robot_status": "PATROLLING", "obstacle": false}'
 ```
 
-The sample key is for local development only. When hardware readings arrive, the
-dashboard identifies them as hardware; after 30 seconds without one, it reports the
-device offline and uses simulation only if `SIMULATION=1`.
+When hardware readings arrive, the dashboard identifies them as hardware; after
+`HARDWARE_TIMEOUT_SECONDS` without one, it reports the device offline and uses
+simulation only if `SIMULATION=1`.
+The server records
+each accepted POST as a distinct received sample and assigns its own UTC timestamp;
+client timestamps are validated but never used to determine freshness. Alert
+history is deduplicated while a condition remains active; sensor samples are not,
+because identical readings may be separate periodic observations.
 
 ## Deploy
 
 - **Docker:** `docker build -t labguard .` then `docker run -p 8000:8000 -v labguard-data:/data --env-file .env labguard`
-- **Render, Railway, Fly.io:** deploy the Dockerfile and attach a persistent disk mounted at `/data`. The container sets `LABGUARD_DB=/data/labguard.db`; without a persistent disk, SQLite data may be lost on restart or deployment.
+- **Render:** create a persistent disk for the web service and set its mount path to `/data`. The Docker image stores SQLite at `/data/labguard.db`; without an attached persistent disk mounted at that exact path, records may be lost when the service restarts or redeploys. The repository has no Render blueprint, so disk existence must be confirmed in the Render dashboard.
+- **Railway, Fly.io:** deploy the Dockerfile and attach persistent storage at `/data`.
 - **Any server:** `uvicorn main:app --host 0.0.0.0 --port 8000` behind nginx or Caddy with HTTPS.
 
 Always set `DASHBOARD_PASSWORD`, `SECRET_KEY` and `DEVICE_API_KEY` before putting it online.

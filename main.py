@@ -13,7 +13,7 @@ import random
 import secrets
 import sqlite3
 from contextlib import asynccontextmanager
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from fastapi import Depends, FastAPI, Form, Header, HTTPException, Query, Request
@@ -24,7 +24,7 @@ from fastapi.responses import (
     StreamingResponse,
 )
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictFloat, StrictInt
 from starlette.middleware.sessions import SessionMiddleware
 
 import db
@@ -44,7 +44,14 @@ SECRET_KEY = os.getenv("SECRET_KEY") or secrets.token_urlsafe(32)
 DEVICE_API_KEY = os.getenv("DEVICE_API_KEY", "")
 SIMULATION = os.getenv("SIMULATION", "1") == "1"
 SIM_INTERVAL = 5            # seconds between simulated readings
-HARDWARE_TIMEOUT = 30       # seconds without a hardware reading before it counts as offline
+try:
+    HARDWARE_TIMEOUT = int(os.getenv("HARDWARE_TIMEOUT_SECONDS", "30"))
+except ValueError:
+    raise RuntimeError(
+        "HARDWARE_TIMEOUT_SECONDS must be a positive integer"
+    ) from None
+if HARDWARE_TIMEOUT < 1:
+    raise RuntimeError("HARDWARE_TIMEOUT_SECONDS must be a positive integer")
 
 if IS_PRODUCTION:
     insecure_settings = []
@@ -106,8 +113,20 @@ def hardware_online(reading=None) -> bool:
     last = reading or db.latest_reading()
     if not last or last["source"] != "hardware":
         return False
-    age = datetime.now() - datetime.fromisoformat(last["timestamp"])
-    return age < timedelta(seconds=HARDWARE_TIMEOUT)
+    try:
+        timestamp = datetime.fromisoformat(last["timestamp"])
+    except (TypeError, ValueError):
+        return False
+    if timestamp.tzinfo is None:
+        timestamp = timestamp.replace(tzinfo=timezone.utc)
+    age = datetime.now(timezone.utc) - timestamp.astimezone(timezone.utc)
+    return timedelta(0) <= age < timedelta(seconds=HARDWARE_TIMEOUT)
+
+
+def resolve_stale_hardware_alerts(reading=None):
+    last = reading or db.latest_reading()
+    if last and last["source"] == "hardware" and not hardware_online(last):
+        db.update_alerts([])
 
 
 def ingest(data: dict, source: str, timestamp=None, run_alerts=True) -> dict:
@@ -155,7 +174,11 @@ def snapshot(reading=None) -> dict:
 async def simulator_loop():
     while True:
         await asyncio.sleep(SIM_INTERVAL)
-        if SIMULATION and not await asyncio.to_thread(hardware_online):
+        latest = await asyncio.to_thread(db.latest_reading)
+        online = await asyncio.to_thread(hardware_online, latest)
+        if not online:
+            await asyncio.to_thread(resolve_stale_hardware_alerts, latest)
+        if SIMULATION and not online:
             await asyncio.to_thread(ingest, sim.step(), "simulation")
 
 
@@ -399,16 +422,19 @@ def export_alerts():
 
 # ---------- device API (the ESP32 posts here) ----------
 class ReadingIn(BaseModel):
-    temperature: float = Field(ge=-40, le=85)
-    humidity: float = Field(ge=0, le=100)
-    gas_level: int = Field(ge=0, le=10000)
-    battery: int = Field(ge=0, le=100)
+    model_config = ConfigDict(extra="forbid")
+
+    temperature: StrictFloat = Field(ge=-40, le=85, allow_inf_nan=False)
+    humidity: StrictFloat = Field(ge=0, le=100, allow_inf_nan=False)
+    gas_level: StrictInt = Field(ge=0, le=10000)
+    battery: StrictInt = Field(ge=0, le=100)
     robot_status: str = Field(
         default="UNKNOWN",
         max_length=24,
         pattern=r"^[A-Za-z][A-Za-z0-9 _-]{0,23}$",
     )
-    obstacle: bool | None = None
+    obstacle: StrictBool | None = None
+    timestamp: datetime | None = None
 
 
 @app.post("/api/readings", status_code=201)
@@ -422,7 +448,7 @@ def post_reading(payload: ReadingIn, x_api_key: str = Header(default="")):
         x_api_key.encode("utf-8"), DEVICE_API_KEY.encode("utf-8")
     ):
         raise HTTPException(status_code=401, detail="Invalid device key")
-    data = payload.model_dump()
+    data = payload.model_dump(exclude={"timestamp"})
     data["robot_status"] = data["robot_status"].upper()
     reading = ingest(data, "hardware")
     return {"ok": True, "id": reading["id"]}
