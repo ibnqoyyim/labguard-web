@@ -9,13 +9,13 @@
     <link rel="stylesheet" href="/static/css/site.css" />
     <style>
       body {
-        min-height: 100vh;
+        min-height: 100svh;
         display: grid;
         place-items: center;
-        padding: 24px;
+        padding: 16px;
       }
       .card {
-        width: min(400px, 100%);
+        width: min(420px, 100%);
         padding: 36px 32px 30px;
         border-radius: 22px;
         background: linear-gradient(160deg, var(--panel-2), var(--panel));
@@ -23,7 +23,7 @@
         box-shadow: 0 40px 90px -40px rgba(59, 130, 246, 0.5);
       }
       .card img.logo {
-        height: 34px;
+        height: 36px;
         width: auto;
         margin-bottom: 26px;
       }
@@ -59,6 +59,41 @@
         border-color: var(--teal);
         box-shadow: 0 0 0 3px rgba(34, 184, 207, 0.2);
       }
+      input[aria-invalid="true"] {
+        border-color: var(--danger);
+      }
+      input[aria-invalid="true"]:focus {
+        border-color: var(--danger);
+        box-shadow: 0 0 0 3px rgba(34, 184, 207, 0.24);
+      }
+      .password-field {
+        position: relative;
+      }
+      .password-field input {
+        padding-right: 68px;
+      }
+      .password-toggle {
+        position: absolute;
+        top: 50%;
+        right: 8px;
+        min-height: 36px;
+        padding: 6px 8px;
+        transform: translateY(-50%);
+        border: 0;
+        border-radius: 6px;
+        background: transparent;
+        color: var(--soft);
+        font: 700 13px var(--sans);
+        cursor: pointer;
+      }
+      .password-toggle:hover {
+        color: #fff;
+        background: rgba(34, 184, 207, 0.12);
+      }
+      .password-toggle:focus-visible {
+        outline: 2px solid var(--teal);
+        outline-offset: 2px;
+      }
       .btn {
         width: 100%;
         justify-content: center;
@@ -83,33 +118,67 @@
         text-align: center;
         margin-top: 18px;
         font-size: 14px;
-        color: var(--muted);
+        color: var(--soft);
       }
     </style>
   </head>
   <body>
     <form class="card" method="post" action="/login">
-      <img class="logo" src="/static/img/labguard_white.png" alt="LabGuard" />
+      <img
+        class="logo"
+        src="/static/img/labguard_wordmark.svg"
+        alt="LabGuard"
+      />
       <h1>Control centre</h1>
       <p>Sign in to view live readings from DQ-LG1.</p>
       <label for="password">Password</label>
-      <input
-        id="password"
-        name="password"
-        type="password"
-        autocomplete="current-password"
-        required
-        autofocus
-      />
+      <div class="password-field">
+        <input
+          id="password"
+          name="password"
+          type="password"
+          autocomplete="current-password"
+          aria-describedby="err"
+          required
+          autofocus
+        />
+        <button
+          class="password-toggle"
+          id="password-toggle"
+          type="button"
+          aria-controls="password"
+          aria-pressed="false"
+          aria-label="Show password"
+        >
+          Show
+        </button>
+      </div>
       <div class="error" id="err" role="alert">
-        That password is not right. Try again.
+        Incorrect password. Please try again.
       </div>
       <button class="btn btn-primary" type="submit">Sign in</button>
       <a class="back" href="/">Back to website</a>
     </form>
     <script>
-      if (new URLSearchParams(location.search).has("error"))
-        document.getElementById("err").classList.add("show");
+      const password = document.getElementById("password");
+      const passwordToggle = document.getElementById("password-toggle");
+      const errorMessage = document.getElementById("err");
+
+      if (new URLSearchParams(location.search).has("error")) {
+        errorMessage.classList.add("show");
+        password.setAttribute("aria-invalid", "true");
+      }
+
+      passwordToggle.addEventListener("click", () => {
+        const showPassword = password.type === "password";
+        password.type = showPassword ? "text" : "password";
+        passwordToggle.setAttribute("aria-pressed", String(showPassword));
+        passwordToggle.setAttribute(
+          "aria-label",
+          showPassword ? "Hide password" : "Show password",
+        );
+        passwordToggle.textContent = showPassword ? "Hide" : "Show";
+      });
     </script>
   </body>
 </html>

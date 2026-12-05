@@ -12,6 +12,9 @@
   top: 0;
   height: 100vh;
   overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  min-height: 0;
   padding: 22px 18px;
   display: flex;
   flex-direction: column;
@@ -19,16 +22,16 @@
   border-right: 1px solid var(--line);
 }
 .side-brand img {
-  height: 32px;
+  height: 24px;
   width: auto;
 }
 .side-sub {
-  color: var(--muted);
+  color: var(--soft);
   font-size: 12px;
   margin: 6px 0 0 2px;
 }
 .side-head {
-  color: var(--muted);
+  color: var(--soft);
   font-size: 12px;
   font-weight: 700;
   margin: 26px 0 10px 4px;
@@ -40,14 +43,28 @@
 }
 .side-nav a {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 12px;
-  padding: 10px 12px;
+  min-height: 44px;
+  padding: 11px 12px;
   border-radius: 10px;
   border: 1px solid transparent;
   color: var(--soft);
   font-weight: 600;
-  font-size: 14.5px;
+  font-family: var(--sans);
+  font-size: 14px;
+  line-height: 1.4;
+  text-decoration: none;
+}
+.side-nav .nav-label {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.side-nav a:focus-visible,
+.side-foot a:focus-visible {
+  outline: 2px solid var(--teal);
+  outline-offset: 3px;
 }
 .side-nav a:hover {
   background: rgba(34, 184, 207, 0.08);
@@ -72,8 +89,10 @@
   stroke-linecap: round;
   stroke-linejoin: round;
   flex: none;
+  margin-top: 1px;
 }
 .side-nav .badge {
+  align-self: center;
   margin-left: auto;
   min-width: 22px;
   padding: 1px 7px;
@@ -607,7 +626,7 @@ tr:last-child td {
   }
   .side-nav a {
     padding: 8px 10px;
-    font-size: 13.5px;
+    font-size: 14px;
   }
   .side-foot {
     margin: 0 0 0 auto;
