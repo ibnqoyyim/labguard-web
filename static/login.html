@@ -120,6 +120,43 @@
         font-size: 14px;
         color: var(--soft);
       }
+      /* === motion: start === */
+      .card.motion-login-enter {
+        animation: login-motion-enter 540ms cubic-bezier(0.2, 0.7, 0.2, 1)
+          both;
+      }
+      .card.motion-login-error {
+        animation: login-motion-shake 300ms ease-in-out both;
+      }
+      @keyframes login-motion-enter {
+        from {
+          opacity: 0;
+          transform: translateY(14px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+      @keyframes login-motion-shake {
+        0%,
+        100% {
+          transform: translateX(0);
+        }
+        30% {
+          transform: translateX(-4px);
+        }
+        70% {
+          transform: translateX(4px);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .card.motion-login-enter,
+        .card.motion-login-error {
+          animation: none !important;
+        }
+      }
+      /* === motion: end === */
     </style>
   </head>
   <body>
@@ -179,6 +216,67 @@
         );
         passwordToggle.textContent = showPassword ? "Hide" : "Show";
       });
+
+      // === motion: start ===
+      (() => {
+        let card;
+        const reportMotionError = (error) => {
+          try {
+            if (
+              window.console &&
+              typeof window.console.warn === "function"
+            ) {
+              window.console.warn(
+                "Login motion enhancement was skipped.",
+                error,
+              );
+            }
+          } catch (_) {}
+        };
+        try {
+          card = document.querySelector(".card");
+          const error = document.getElementById("err");
+          const input = document.getElementById("password");
+          if (
+            !card ||
+            !error ||
+            !input ||
+            (typeof window.matchMedia === "function" &&
+              window.matchMedia("(prefers-reduced-motion: reduce)").matches)
+          ) {
+            return;
+          }
+          const showError =
+            error.classList.contains("show") &&
+            input.getAttribute("aria-invalid") === "true";
+          const handleEntrance = (event) => {
+            if (
+              event.target !== card ||
+              event.animationName !== "login-motion-enter"
+            ) {
+              return;
+            }
+            try {
+              card.removeEventListener("animationend", handleEntrance);
+              card.classList.remove("motion-login-enter");
+              if (showError) {
+                card.classList.add("motion-login-error");
+              }
+            } catch (error) {
+              card.classList.remove("motion-login-enter", "motion-login-error");
+              reportMotionError(error);
+            }
+          };
+          card.addEventListener("animationend", handleEntrance);
+          card.classList.add("motion-login-enter");
+        } catch (error) {
+          if (card) {
+            card.classList.remove("motion-login-enter", "motion-login-error");
+          }
+          reportMotionError(error);
+        }
+      })();
+      // === motion: end ===
     </script>
   </body>
 </html>

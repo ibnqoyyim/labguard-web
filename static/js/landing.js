@@ -137,3 +137,188 @@
 
   refresh().then(scheduleRefresh);
 })();
+
+// === motion: start ===
+(() => {
+  const root = document.documentElement;
+  const revealTargets = [];
+  const heroTargets = [];
+  let revealObserver;
+  let statusObserver;
+  const reportMotionError = (error) => {
+    try {
+      if (window.console && typeof window.console.warn === "function") {
+        window.console.warn("Landing motion enhancement was skipped.", error);
+      }
+    } catch (_) {}
+  };
+
+  try {
+    if (
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    ) {
+      return;
+    }
+
+    const header = document.querySelector(".site-header");
+    if (header) {
+      const updateHeader = () => {
+        try {
+          if (header) {
+            header.classList.toggle("motion-scrolled", window.scrollY > 8);
+          }
+        } catch (error) {
+          reportMotionError(error);
+        }
+      };
+      window.addEventListener("scroll", updateHeader, { passive: true });
+      updateHeader();
+    }
+
+    const livePills = [
+      document.getElementById("live-mode"),
+      document.getElementById("preview-status"),
+    ].filter((pill) => pill !== null);
+    const syncLivePills = () => {
+      try {
+        livePills.forEach((pill) => {
+          if (pill) {
+            pill.classList.toggle("motion-live", pill.classList.contains("ok"));
+          }
+        });
+      } catch (error) {
+        reportMotionError(error);
+      }
+    };
+    syncLivePills();
+    if (typeof MutationObserver === "function" && livePills.length) {
+      statusObserver = new MutationObserver(syncLivePills);
+      livePills.forEach((pill) => {
+        if (pill) {
+          statusObserver.observe(pill, {
+            attributes: true,
+            attributeFilter: ["class"],
+          });
+        }
+      });
+    }
+
+    const heroVisual = document.querySelector(".hero-visual");
+    if (heroVisual && heroVisual.querySelector(".robot-frame")) {
+      heroVisual.classList.add("motion-robot-ready");
+    }
+
+    if (typeof IntersectionObserver !== "function") return;
+
+    const revealSelector =
+      ".section-head, .watch-item, .step, .arch-node, .dashboard-preview, .road, .contract-list, .cta";
+    document.querySelectorAll("main > section").forEach((section) => {
+      if (!section) return;
+      section.querySelectorAll(revealSelector).forEach((element, index) => {
+        if (!element) return;
+        revealTargets.push({
+          element,
+          delay: Math.min(index, 5) * 70,
+        });
+      });
+    });
+
+    const heroSelector =
+      ".hero > div:first-child > .eyebrow, .hero > div:first-child > h1, .hero > div:first-child > .lead, .hero > div:first-child > .actions, .hero > div:first-child > .pills";
+    document.querySelectorAll(heroSelector).forEach((element, index) => {
+      if (element) {
+        heroTargets.push({
+          element,
+          delay: index * 90,
+        });
+      }
+    });
+
+    const clearRevealClasses = () => {
+      root.classList.remove("motion-landing-ready");
+      revealTargets.forEach(({ element }) => {
+        if (element) {
+          element.classList.remove("motion-pending", "motion-in");
+          element.style.removeProperty("--motion-delay");
+        }
+      });
+      heroTargets.forEach(({ element }) => {
+        if (element) {
+          element.classList.remove("motion-hero");
+          element.style.removeProperty("--motion-delay");
+        }
+      });
+    };
+
+    revealObserver = new IntersectionObserver(
+      (entries) => {
+        try {
+          entries.forEach((entry) => {
+            const element = entry && entry.target;
+            if (!element || !entry.isIntersecting) return;
+            element.classList.remove("motion-pending");
+            element.classList.add("motion-in");
+            revealObserver.unobserve(element);
+          });
+        } catch (error) {
+          clearRevealClasses();
+          if (revealObserver) revealObserver.disconnect();
+          reportMotionError(error);
+        }
+      },
+      { threshold: 0.14 },
+    );
+
+    revealTargets.forEach(({ element, delay }) => {
+      if (!element) return;
+      element.style.setProperty("--motion-delay", `${delay}ms`);
+      element.classList.add("motion-pending");
+      revealObserver.observe(element);
+    });
+
+    root.classList.add("motion-landing-ready");
+    heroTargets.forEach(({ element, delay }) => {
+      if (!element) return;
+      element.style.setProperty("--motion-delay", `${delay}ms`);
+      element.classList.add("motion-hero");
+    });
+
+    const clearCompletedAnimation = (event) => {
+      try {
+        const element = event && event.target;
+        if (!element || event.animationName !== "landing-motion-reveal") return;
+        element.classList.remove("motion-in", "motion-hero");
+        element.style.removeProperty("--motion-delay");
+      } catch (error) {
+        reportMotionError(error);
+      }
+    };
+    revealTargets.forEach(({ element }) => {
+      if (element) element.addEventListener("animationend", clearCompletedAnimation);
+    });
+    heroTargets.forEach(({ element }) => {
+      if (element) element.addEventListener("animationend", clearCompletedAnimation);
+    });
+  } catch (error) {
+    root.classList.remove("motion-landing-ready");
+    revealTargets.forEach(({ element }) => {
+      if (element) {
+        element.classList.remove("motion-pending", "motion-in");
+        element.style.removeProperty("--motion-delay");
+      }
+    });
+    heroTargets.forEach(({ element }) => {
+      if (element) {
+        element.classList.remove("motion-hero");
+        element.style.removeProperty("--motion-delay");
+      }
+    });
+    const heroVisual = document.querySelector(".hero-visual");
+    if (heroVisual) heroVisual.classList.remove("motion-robot-ready");
+    if (revealObserver) revealObserver.disconnect();
+    if (statusObserver) statusObserver.disconnect();
+    reportMotionError(error);
+  }
+})();
+// === motion: end ===

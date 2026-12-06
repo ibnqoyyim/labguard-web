@@ -727,3 +727,38 @@ h2.sec::before {
   border-radius: 3px;
   background: var(--grad);
 }
+
+/* === motion: start === */
+.motion-dashboard-enter {
+  animation: dashboard-motion-enter 520ms cubic-bezier(0.2, 0.7, 0.2, 1)
+    var(--dashboard-motion-delay, 0ms) both;
+}
+@keyframes dashboard-motion-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.side-nav a {
+  transition: transform 160ms ease;
+}
+.side-nav a:hover {
+  transform: translateX(2px);
+}
+#page-camera .cam-overlay .pill.danger .dot {
+  animation: motion-live-pulse 3.2s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .motion-dashboard-enter,
+  #page-camera .cam-overlay .pill.danger .dot {
+    animation: none !important;
+  }
+  .side-nav a {
+    transition: none !important;
+  }
+}
+/* === motion: end === */

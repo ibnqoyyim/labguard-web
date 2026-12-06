@@ -823,3 +823,114 @@
 
   start();
 })();
+
+// === motion: start ===
+(() => {
+  const pages = [];
+  const animatedElements = [];
+  let pageObserver;
+  const reportMotionError = (error) => {
+    try {
+      if (window.console && typeof window.console.warn === "function") {
+        window.console.warn("Dashboard motion enhancement was skipped.", error);
+      }
+    } catch (_) {}
+  };
+
+  const clearAnimations = () => {
+    animatedElements.forEach((element) => {
+      if (element) {
+        element.classList.remove("motion-dashboard-enter");
+        element.style.removeProperty("--dashboard-motion-delay");
+      }
+    });
+  };
+
+  try {
+    if (
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    ) {
+      return;
+    }
+    if (typeof MutationObserver !== "function") return;
+
+    const addPageMotion = (page) => {
+      if (!page || !page.classList.contains("active")) return;
+      page
+        .querySelectorAll(".kpi, .panel, .chart-card, .stats, .cam")
+        .forEach((element, index) => {
+          if (!element || element.hidden) return;
+          if (animatedElements.indexOf(element) === -1) {
+            animatedElements.push(element);
+            element.addEventListener("animationend", (event) => {
+              try {
+                if (
+                  element &&
+                  event &&
+                  event.target === element &&
+                  event.animationName === "dashboard-motion-enter"
+                ) {
+                  element.classList.remove("motion-dashboard-enter");
+                  element.style.removeProperty("--dashboard-motion-delay");
+                }
+              } catch (error) {
+                reportMotionError(error);
+              }
+            });
+          }
+          element.classList.remove("motion-dashboard-enter");
+          element.style.setProperty(
+            "--dashboard-motion-delay",
+            `${Math.min(index, 6) * 45}ms`,
+          );
+          const beginAnimation = () => {
+            try {
+              if (
+                page &&
+                element &&
+                page.classList.contains("active")
+              ) {
+                element.classList.add("motion-dashboard-enter");
+              }
+            } catch (error) {
+              reportMotionError(error);
+            }
+          };
+          if (typeof window.requestAnimationFrame === "function") {
+            window.requestAnimationFrame(beginAnimation);
+          } else {
+            beginAnimation();
+          }
+        });
+    };
+
+    pageObserver = new MutationObserver((records) => {
+      try {
+        records.forEach((record) => {
+          const page = record && record.target;
+          if (page && page.classList.contains("active")) addPageMotion(page);
+        });
+      } catch (error) {
+        clearAnimations();
+        if (pageObserver) pageObserver.disconnect();
+        reportMotionError(error);
+      }
+    });
+
+    document.querySelectorAll(".page").forEach((page) => {
+      if (!page) return;
+      pages.push(page);
+      pageObserver.observe(page, {
+        attributes: true,
+        attributeFilter: ["class"],
+      });
+    });
+    pages.forEach(addPageMotion);
+  } catch (error) {
+    clearAnimations();
+    if (pageObserver) pageObserver.disconnect();
+    reportMotionError(error);
+  }
+})();
+// === motion: end ===

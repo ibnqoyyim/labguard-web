@@ -137,3 +137,35 @@ h1, h2, h3, p { margin: 0; }
   background-clip: text;
   color: transparent;
 }
+
+/* === motion: start === */
+.site-header::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  right: 0;
+  left: 0;
+  height: 24px;
+  background: linear-gradient(
+    180deg,
+    rgba(5, 12, 25, 0.24),
+    rgba(5, 12, 25, 0)
+  );
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 240ms ease;
+}
+.site-header.motion-scrolled::after {
+  opacity: 1;
+}
+
+.pill.motion-live .dot {
+  animation: motion-live-pulse 2.4s ease-in-out infinite;
+}
+@keyframes motion-live-pulse {
+  50% {
+    opacity: 0.48;
+    transform: scale(0.82);
+  }
+}
+/* === motion: end === */
