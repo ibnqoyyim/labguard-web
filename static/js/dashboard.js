@@ -490,6 +490,7 @@
 
   function refreshCharts() {
     Object.entries(state.charts).forEach(([id, c]) => {
+      if (!c || !c.chart) return;
       const rows = state.history.slice(-c.n);
       c.chart.data.labels = rows.map((r) => clock(r.timestamp));
       c.chart.data.datasets[0].data = rows.map((r) =>
@@ -509,6 +510,48 @@
           !rows.some((reading) => hasValue(reading[c.key])),
         );
       }
+
+      /* === chart intro motion: start === */
+      let chart;
+      let originalAnimation;
+      let animationWasOverridden = false;
+      try {
+        chart = c.chart;
+        const hasPlottedData = chart.data.datasets
+          .slice(0, 3)
+          .some((dataset) => dataset.data.some(hasValue));
+        if (hasPlottedData && !c.introAnimated) {
+          c.introAnimated = true;
+          const reduceMotion =
+            typeof window.matchMedia === "function" &&
+            window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+          if (!reduceMotion) {
+            originalAnimation = chart.config.options.animation;
+            chart.config.options.animation = {
+              duration: 700,
+              easing: "easeOutQuart",
+              onComplete() {
+                chart.config.options.animation = originalAnimation;
+                animationWasOverridden = false;
+              },
+            };
+            animationWasOverridden = true;
+            chart.update();
+            return;
+          }
+        }
+      } catch (error) {
+        if (animationWasOverridden && chart) {
+          chart.config.options.animation = originalAnimation;
+        }
+        if (window.console && typeof window.console.warn === "function") {
+          window.console.warn(
+            "Chart intro animation was skipped; rendering instantly.",
+            error,
+          );
+        }
+      }
+      /* === chart intro motion: end === */
       c.chart.update("none");
     });
   }
