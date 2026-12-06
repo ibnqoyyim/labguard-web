@@ -11,7 +11,6 @@ import logging
 import os
 import random
 import secrets
-import sqlite3
 from contextlib import asynccontextmanager
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -187,7 +186,7 @@ def seed_history(n=60):
     if db.latest_reading():
         return
     s = Simulator()
-    start = datetime.now() - timedelta(seconds=SIM_INTERVAL * n)
+    start = datetime.now(timezone.utc) - timedelta(seconds=SIM_INTERVAL * n)
     for i in range(n):
         ts = (start + timedelta(seconds=SIM_INTERVAL * i)).isoformat(timespec="seconds")
         ingest(s.step(), "simulation", timestamp=ts, run_alerts=False)
@@ -201,8 +200,15 @@ async def lifespan(_app):
         seed_history()
     sim = Simulator()
     task = asyncio.create_task(simulator_loop())
-    yield
-    task.cancel()
+    try:
+        yield
+    finally:
+        task.cancel()
+        try:
+            await task
+        except asyncio.CancelledError:
+            pass
+        db.close()
 
 
 app = FastAPI(title="DQ-LG1 LabGuard", lifespan=lifespan)
@@ -225,13 +231,16 @@ def require_auth(request: Request):
         raise HTTPException(status_code=401, detail="Login required")
 
 
-@app.exception_handler(sqlite3.Error)
-async def database_error_handler(_request: Request, _error: sqlite3.Error):
+async def database_error_handler(_request: Request, _error: Exception):
     logger.error("Database operation failed")
     return JSONResponse(
         status_code=503,
         content={"detail": "Database unavailable"},
     )
+
+
+for database_error in db.DATABASE_ERRORS:
+    app.add_exception_handler(database_error, database_error_handler)
 
 
 # ---------- pages ----------
@@ -277,7 +286,7 @@ def health():
     try:
         with db.connect() as connection:
             connection.execute("SELECT 1").fetchone()
-    except sqlite3.Error as error:
+    except db.DATABASE_ERRORS as error:
         raise HTTPException(
             status_code=503, detail="Database unavailable"
         ) from error

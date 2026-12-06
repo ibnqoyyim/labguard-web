@@ -2,6 +2,14 @@
 
 Public website (`/`) plus a live control centre (`/dashboard`) for the DQ-LG1 robot.
 
+## Database
+
+SQLite remains the default and rollback backend. PostgreSQL (including Supabase)
+is opt-in through `DATABASE_BACKEND=postgres`; configure the backend and apply the
+SQL schema manually before starting the application. Startup never applies schema
+migrations or falls back to SQLite. See the [database setup and migration guide](docs/database-setup.md)
+for secure Supabase/Render configuration, rehearsal steps, backup, and recovery.
+
 ## Run it on your computer
 
 ```bash
@@ -37,6 +45,11 @@ Copy the values from `.env.example` into your environment (or your host's settin
 | `ENVIRONMENT`        | Set to `production` outside Render to require secrets and secure cookies |
 | `SIMULATION`         | `1` fills in simulated data when no robot is connected                   |
 | `LABGUARD_DB`        | Path of the SQLite file (put it on a persistent disk)                    |
+| `DATABASE_BACKEND`   | `sqlite` (default) or `postgres`                                          |
+| `DATABASE_URL`       | Backend-only PostgreSQL connection string; required for `postgres`      |
+| `DATABASE_SSLROOTCERT` | Optional PostgreSQL provider CA certificate path                       |
+| `DATABASE_POOL_SIZE` | PostgreSQL connection pool size (default `5`)                            |
+| `DATABASE_MAX_OVERFLOW` | Additional PostgreSQL connections above pool size (default `5`)       |
 
 `HARDWARE_TIMEOUT_SECONDS` sets the stale-device threshold in seconds and
 defaults to `30`. Freshness uses the server's UTC receipt time rather than the
@@ -109,6 +122,8 @@ because identical readings may be separate periodic observations.
 Always set `DASHBOARD_PASSWORD`, `SECRET_KEY` and `DEVICE_API_KEY` before putting it online.
 Set `SIMULATION=0` when only real device readings should be accepted for display. The
 current repository does not include device firmware or camera streaming integration.
+For PostgreSQL/Supabase setup and a controlled, non-production migration rehearsal,
+follow the [database setup guide](docs/database-setup.md).
 
 ## To edit
 
