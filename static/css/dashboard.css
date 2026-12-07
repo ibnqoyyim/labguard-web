@@ -753,9 +753,6 @@ tr:last-child td {
   --hue: var(--pink);
 }
 
-.chart-card {
-  border-top: 3px solid var(--hue, var(--line));
-}
 .chart-card h3::before {
   content: "";
   width: 9px;

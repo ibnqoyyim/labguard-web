@@ -413,6 +413,7 @@
           legend: {
             display: true,
             position: "top",
+            padding: 20,
             labels: {
               color: muted,
               boxWidth: 10,
@@ -431,6 +432,9 @@
             bodyColor: themeColor("--soft", "#b8c6e0"),
             padding: 10,
             callbacks: {
+              title(items) {
+                return items.length ? clock(items[0].label) : "";
+              },
               label(context) {
                 const value = context.parsed.y;
                 return `${context.dataset.label}: ${value}${unit ? ` ${unit}` : ""}`;
@@ -438,12 +442,31 @@
             },
           },
         },
-        layout: { padding: { top: 12 } },
+        layout: { padding: { top: 16 } },
         scales: {
           x: {
             grid: { display: false },
             border: { color: themeColor("--line", COLOR.line) },
-            ticks: { color: muted, maxTicksLimit: 6, maxRotation: 0 },
+            ticks: {
+              color: muted,
+              maxTicksLimit: 6,
+              maxRotation: 0,
+              callback(value) {
+                const timestamp = this.getLabelForValue(value);
+                const date = new Date(timestamp);
+                if (Number.isNaN(date.getTime())) return "";
+                const format =
+                  this.chart.width < 520
+                    ? { hour: "numeric", minute: "2-digit" }
+                    : {
+                        month: "short",
+                        day: "numeric",
+                        hour: "2-digit",
+                        minute: "2-digit",
+                      };
+                return new Intl.DateTimeFormat(undefined, format).format(date);
+              },
+            },
           },
           y: {
             grid: { color: grid },
@@ -533,7 +556,7 @@
     Object.entries(state.charts).forEach(([id, c]) => {
       if (!c || !c.chart) return;
       const rows = state.history.slice(-c.n);
-      c.chart.data.labels = rows.map((r) => clock(r.timestamp));
+      c.chart.data.labels = rows.map((r) => r.timestamp);
       c.chart.data.datasets[0].data = rows.map((r) =>
         r.source === "hardware" && hasValue(r[c.key]) ? r[c.key] : null,
       );
