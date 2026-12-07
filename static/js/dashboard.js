@@ -363,34 +363,37 @@
             label: "Hardware",
             data: [],
             borderColor: color,
+            backgroundColor: rgba(color, 0.18),
             tension: 0.35,
             borderWidth: 2.5,
             pointRadius: 0,
             pointHoverRadius: 5,
             spanGaps: false,
-            fill: false,
+            fill: "origin",
           },
           {
             label: "Simulation",
             data: [],
             borderColor: COLOR.muted,
+            backgroundColor: rgba(color, 0.2),
             borderDash: [5, 4],
             borderWidth: 2,
             pointRadius: 0,
             pointHoverRadius: 4,
             spanGaps: false,
-            fill: false,
+            fill: "origin",
           },
           {
             label: "Imported",
             data: [],
             borderColor: COLOR.teal,
+            backgroundColor: rgba(color, 0.2),
             borderDash: [2, 3],
             borderWidth: 2,
             pointRadius: 0,
             pointHoverRadius: 4,
             spanGaps: false,
-            fill: false,
+            fill: "origin",
           },
           {
             label: "Alert limit",
@@ -449,7 +452,7 @@
             border: { color: themeColor("--line", COLOR.line) },
             ticks: {
               color: muted,
-              maxTicksLimit: 6,
+              maxTicksLimit: 3,
               maxRotation: 0,
               callback(value) {
                 const timestamp = this.getLabelForValue(value);
@@ -471,7 +474,7 @@
                     labelDate.getFullYear() !== firstDate.getFullYear(),
                 );
                 const format = sameDay
-                  ? { hour: "2-digit", minute: "2-digit" }
+                  ? { hour: "2-digit", minute: "2-digit", hourCycle: "h23" }
                   : {
                       month: "short",
                       day: "numeric",
@@ -503,42 +506,49 @@
         chart: makeChart("ov-temp", COLOR.orange, "°C"),
         key: "temperature",
         limit: "temperature",
+        unit: "°C",
         n: OVERVIEW_POINTS,
       },
       "ov-hum": {
         chart: makeChart("ov-hum", COLOR.sky, "%"),
         key: "humidity",
         limit: "humidity",
+        unit: "%",
         n: OVERVIEW_POINTS,
       },
       "ov-gas": {
         chart: makeChart("ov-gas", COLOR.violet, "raw"),
         key: "gas_level",
         limit: "gas",
+        unit: "raw",
         n: OVERVIEW_POINTS,
       },
       "an-temp": {
         chart: makeChart("an-temp", COLOR.orange, "°C"),
         key: "temperature",
         limit: "temperature",
+        unit: "°C",
         n: MAX_POINTS,
       },
       "an-hum": {
         chart: makeChart("an-hum", COLOR.sky, "%"),
         key: "humidity",
         limit: "humidity",
+        unit: "%",
         n: MAX_POINTS,
       },
       "an-gas": {
         chart: makeChart("an-gas", COLOR.violet, "raw"),
         key: "gas_level",
         limit: "gas",
+        unit: "raw",
         n: MAX_POINTS,
       },
       "an-battery": {
         chart: makeChart("an-battery", COLOR.ok, "%"),
         key: "battery",
         limit: "battery",
+        unit: "%",
         n: MAX_POINTS,
       },
     };
@@ -580,6 +590,31 @@
         r.source === "imported" && hasValue(r[c.key]) ? r[c.key] : null,
       );
       c.chart.data.datasets[3].data = rows.map(() => state.limits[c.limit]);
+      const card = $("#" + id).parentElement.parentElement;
+      const summary = card && $(".chart-summary", card);
+      if (summary) {
+        const latest = rows
+          .slice()
+          .reverse()
+          .find((reading) => hasValue(reading[c.key]));
+        const value = latest && latest[c.key];
+        const formattedValue =
+          value === undefined
+            ? "--"
+            : c.limit === "temperature" || c.limit === "humidity"
+              ? Number(value).toFixed(1)
+              : String(value);
+        $(".chart-value", summary).textContent =
+          value === undefined
+            ? formattedValue
+            : `${formattedValue}${c.unit === "raw" ? " " : ""}${c.unit}`;
+        const [statusClass, statusText] = latest
+          ? level(c.limit, value)
+          : ["info", "Unavailable"];
+        const status = $(".chart-status", summary);
+        status.textContent = statusText;
+        status.className = `chart-status ${statusClass}`;
+      }
       const box = $("#" + id).parentElement;
       if (box) {
         box.classList.toggle(

@@ -115,7 +115,14 @@ function makeDashboard({
     "an-battery",
   ].forEach((id) => {
     const canvas = getNode(id);
-    canvas.parentElement = new Element(id + "-box");
+    const box = new Element(id + "-box");
+    const card = new Element(id + "-card");
+    const summary = card.querySelector(".chart-summary");
+    [".chart-value", ".chart-status"].forEach((selector) =>
+      summary.querySelector(selector),
+    );
+    box.parentElement = card;
+    canvas.parentElement = box;
   });
 
   const pages = ["overview", "analytics", "alerts", "camera"].map((page) => {
@@ -261,6 +268,17 @@ test("renders current telemetry and keeps chart sources separate", async () => {
   assert.deepEqual(temperatureChart.data.datasets[0].data, [25, null, null]);
   assert.deepEqual(temperatureChart.data.datasets[1].data, [null, 28, null]);
   assert.deepEqual(temperatureChart.data.datasets[2].data, [null, null, 30]);
+  const temperatureSummary = dashboard.nodes
+    .get("an-temp")
+    .parentElement.parentElement.querySelector(".chart-summary");
+  assert.equal(
+    temperatureSummary.querySelector(".chart-value").textContent,
+    "30.0°C",
+  );
+  assert.equal(
+    temperatureSummary.querySelector(".chart-status").textContent,
+    "Warm",
+  );
   assert.equal(dashboard.streams.length, 1);
   assert.equal(dashboard.streams[0].url, "/api/stream");
 });
@@ -276,6 +294,13 @@ test("empty history renders a clear state and empty chart markers", async () => 
       .get("an-battery")
       .parentElement.classList.contains("is-empty"),
     true,
+  );
+  assert.equal(
+    dashboard.nodes
+      .get("an-battery")
+      .parentElement.parentElement.querySelector(".chart-summary")
+      .querySelector(".chart-status").textContent,
+    "Unavailable",
   );
 });
 
@@ -297,6 +322,9 @@ test("chart source legend uses spaced circular toggles", async () => {
   );
   assert.equal(temperatureChart.options.plugins.legend.padding, 20);
   assert.equal(temperatureChart.options.layout.padding.top, 16);
+  assert.equal(temperatureChart.options.scales.x.ticks.maxTicksLimit, 3);
+  assert.equal(temperatureChart.data.datasets[0].fill, "origin");
+  assert.equal(temperatureChart.data.datasets[1].fill, "origin");
   const tickLabel = temperatureChart.options.scales.x.ticks.callback;
   const timestamp = "2026-12-05T13:34:00+00:00";
   const sameDayTimestamp = "2026-12-05T13:35:00+00:00";

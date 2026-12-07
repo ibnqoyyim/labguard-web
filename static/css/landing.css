@@ -635,9 +635,11 @@ section {
   min-height: 168px;
   padding: 16px;
   border: 1px solid var(--line);
-  border-top: 3px solid var(--teal);
   border-radius: 8px;
   background: var(--panel);
+  box-shadow:
+    0 14px 30px rgba(2, 8, 23, 0.24),
+    0 0 24px rgba(34, 184, 207, 0.08);
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -694,7 +696,9 @@ section {
   color: var(--warn);
 }
 .arch-node.unverified {
-  border-top-color: var(--warn);
+  box-shadow:
+    0 14px 30px rgba(2, 8, 23, 0.24),
+    0 0 24px rgba(251, 191, 36, 0.1);
 }
 .arch-node.unverified::before,
 .arch-node.unverified small {

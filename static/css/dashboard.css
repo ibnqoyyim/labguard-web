@@ -389,6 +389,7 @@ h2.sec:first-child {
   border-radius: var(--radius);
   padding: 16px 18px 12px;
   min-width: 0;
+  box-shadow: 0 12px 28px rgba(2, 8, 23, 0.2);
 }
 .chart-card h3 {
   font-size: 15px;
@@ -396,7 +397,46 @@ h2.sec:first-child {
   color: #fff;
   margin-bottom: 12px;
   display: flex;
+  align-items: center;
   justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.chart-title {
+  min-width: 0;
+}
+.chart-summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+.chart-value {
+  color: var(--text);
+  font-size: clamp(1rem, 2vw, 1.35rem);
+  font-weight: 800;
+}
+.chart-status {
+  padding: 4px 10px;
+  border-radius: 999px;
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 15%, transparent);
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.chart-status.ok {
+  --accent: var(--ok);
+}
+.chart-status.warn {
+  --accent: var(--warn);
+}
+.chart-status.danger {
+  --accent: var(--danger);
+}
+.chart-status.info {
+  --accent: var(--blue);
 }
 .chart-card h3 small {
   color: var(--muted);
