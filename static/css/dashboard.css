@@ -17,6 +17,13 @@
 .mobile-nav-toggle {
   display: none;
 }
+.mobile-nav-toggle span {
+  display: block;
+  width: 19px;
+  height: 2px;
+  border-radius: 2px;
+  background: currentColor;
+}
 .sidebar {
   position: sticky;
   top: 0;

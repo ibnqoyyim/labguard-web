@@ -7,6 +7,9 @@
       homepageNav.classList.remove("menu-open");
       homepageToggle.setAttribute("aria-expanded", "false");
       homepageToggle.setAttribute("aria-label", "Open navigation menu");
+      homepageNav.querySelectorAll(".nav-group").forEach((group) => {
+        group.open = false;
+      });
     };
 
     homepageToggle.addEventListener("click", () => {
@@ -22,9 +25,13 @@
       link.addEventListener("click", closeHomepageMenu);
     });
 
+    document.addEventListener("click", (event) => {
+      if (!homepageNav.contains(event.target)) closeHomepageMenu();
+    });
     document.addEventListener("keydown", (event) => {
       if (event.key === "Escape") closeHomepageMenu();
     });
+    window.addEventListener("scroll", closeHomepageMenu, { passive: true });
   }
 
   const dashboardToggle = document.querySelector(".mobile-nav-toggle");

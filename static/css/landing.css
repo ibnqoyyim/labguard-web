@@ -52,6 +52,8 @@ html {
   display: flex;
   align-items: center;
   gap: 24px;
+  flex-shrink: 0;
+  flex-wrap: nowrap;
 }
 .nav-group {
   position: relative;
@@ -62,6 +64,7 @@ html {
   font-weight: 600;
   cursor: pointer;
   list-style: none;
+  white-space: nowrap;
 }
 .nav-group summary::-webkit-details-marker {
   display: none;
@@ -878,8 +881,7 @@ section {
     background: var(--panel);
     cursor: pointer;
   }
-  .menu-toggle span,
-  .mobile-nav-toggle span {
+  .menu-toggle span {
     display: block;
     width: 19px;
     height: 2px;
