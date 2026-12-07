@@ -417,7 +417,7 @@
               color: muted,
               boxWidth: 10,
               boxHeight: 10,
-              padding: 14,
+              padding: 18,
               usePointStyle: true,
               pointStyle: "circle",
               font: { size: 11 },
@@ -438,7 +438,7 @@
             },
           },
         },
-        layout: { padding: { top: 8 } },
+        layout: { padding: { top: 12 } },
         scales: {
           x: {
             grid: { display: false },

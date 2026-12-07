@@ -394,7 +394,7 @@ h2.sec:first-child {
   font-size: 15px;
   font-weight: 700;
   color: #fff;
-  margin-bottom: 8px;
+  margin-bottom: 12px;
   display: flex;
   justify-content: space-between;
 }

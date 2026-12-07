@@ -248,16 +248,16 @@
               it, and evaluates the configured alert thresholds.
             </p>
           </div>
-          <div class="steps">
-            <div class="step">
+          <ol class="steps" aria-label="Telemetry workflow">
+            <li class="step">
               <div class="num">1</div>
               <h3>Sense</h3>
               <p>
                 Physical sensors must be read by device firmware; that firmware
                 is not included in this repository.
               </p>
-            </div>
-            <div class="step">
+            </li>
+            <li class="step">
               <div class="num">2</div>
               <h3>Send</h3>
               <p>
@@ -265,24 +265,24 @@
                 the configured API key. Device firmware and its Wi-Fi setup are
                 outside this repository.
               </p>
-            </div>
-            <div class="step">
+            </li>
+            <li class="step">
               <div class="num">3</div>
               <h3>Check</h3>
               <p>
                 FastAPI validates the submitted values, stores them in SQLite,
                 and evaluates fixed thresholds.
               </p>
-            </div>
-            <div class="step">
+            </li>
+            <li class="step">
               <div class="num">4</div>
               <h3>Alert</h3>
               <p>
                 Threshold alerts and their active or resolved history appear in
                 the control centre.
               </p>
-            </div>
-          </div>
+            </li>
+          </ol>
         </div>
       </section>
 
@@ -363,24 +363,56 @@
             </p>
           </div>
           <div class="dashboard-preview" aria-label="Dashboard module preview">
-            <nav class="preview-rail" aria-label="Dashboard modules">
-              <b>DQ-LG1</b>
-              <a href="/dashboard#overview">Overview</a>
-              <a href="/dashboard#analytics">Sensor analytics</a>
-              <a href="/dashboard#alerts">Alert history</a>
-              <a href="/dashboard#camera">Camera status</a>
-            </nav>
+            <div
+              class="preview-rail"
+              role="group"
+              aria-label="Dashboard preview modes"
+            >
+              <b>DQ-LG1 preview</b>
+              <button
+                type="button"
+                data-preview-mode="overview"
+                aria-pressed="true"
+              >
+                Overview
+              </button>
+              <button
+                type="button"
+                data-preview-mode="analytics"
+                aria-pressed="false"
+              >
+                Sensor analytics
+              </button>
+              <button
+                type="button"
+                data-preview-mode="alerts"
+                aria-pressed="false"
+              >
+                Alert history
+              </button>
+              <button
+                type="button"
+                data-preview-mode="camera"
+                aria-pressed="false"
+              >
+                Camera status
+              </button>
+            </div>
             <div class="preview-content">
               <div class="preview-heading">
                 <div>
                   <span class="eyebrow">CONTROL CENTRE</span>
-                  <h3>Monitoring overview</h3>
+                  <h3 id="preview-title">Monitoring overview</h3>
                 </div>
                 <span class="pill warn" id="preview-status" aria-live="polite">
                   <i class="dot"></i><span>Checking status</span>
                 </span>
               </div>
-              <div class="preview-metrics" aria-label="Public sensor snapshot">
+              <div
+                class="preview-metrics"
+                id="preview-metrics"
+                aria-label="Latest public sensor snapshot"
+              >
                 <div>
                   <small>Temperature</small
                   ><b><span id="preview-temp">--</span> °C</b>
@@ -393,16 +425,25 @@
                   <small>Gas level · raw</small><b id="preview-gas">--</b>
                 </div>
               </div>
-              <div class="preview-modules">
-                <div>
-                  <h4>Sensor analytics</h4>
-                  <p>
-                    Historical temperature, humidity, gas and battery trends.
-                  </p>
-                </div>
-                <div>
-                  <h4>Alert management</h4>
-                  <p>Threshold alerts with active and resolved history.</p>
+              <div
+                class="preview-details"
+                id="preview-details"
+                aria-live="polite"
+              >
+                <div class="preview-modules">
+                  <div>
+                    <h4>Sensor analytics</h4>
+                    <p>
+                      Review the latest public temperature, humidity and gas
+                      readings above.
+                    </p>
+                  </div>
+                  <div>
+                    <h4>Alert management</h4>
+                    <p>
+                      Alert history is not included in this public preview.
+                    </p>
+                  </div>
                 </div>
               </div>
               <p class="preview-state" id="preview-foot" role="status">

@@ -293,8 +293,9 @@ test("chart source legend uses spaced circular toggles", async () => {
   );
   assert.equal(
     temperatureChart.options.plugins.legend.labels.padding,
-    14,
+    18,
   );
+  assert.equal(temperatureChart.options.layout.padding.top, 12);
 });
 
 test("history API failure does not block stream startup", async () => {

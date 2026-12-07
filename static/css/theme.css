@@ -82,6 +82,20 @@ html[data-theme="light"] .side-nav a[aria-current="page"] {
   border-color: color-mix(in srgb, var(--teal) 40%, white);
   color: var(--text);
 }
+html[data-theme="light"] .btn-primary {
+  color: #fff;
+}
+html[data-theme="light"] .btn-primary:hover,
+html[data-theme="light"] .btn-outline:hover {
+  background: #075d6b;
+  border-color: #075d6b;
+  color: #fff;
+}
+html[data-theme="light"] .btn-ghost:hover {
+  background: var(--panel-2);
+  border-color: var(--teal);
+  color: var(--text);
+}
 html[data-theme="light"] .topbar h1 {
   background: none;
   color: var(--text);
@@ -104,6 +118,7 @@ html[data-theme="light"] .contract-list b,
 html[data-theme="light"] .preview-rail b,
 html[data-theme="light"] .preview-heading h3,
 html[data-theme="light"] .preview-metrics b,
+html[data-theme="light"] .architecture-outputs b,
 html[data-theme="light"] .step h3,
 html[data-theme="light"] .road h3 {
   color: var(--text);
