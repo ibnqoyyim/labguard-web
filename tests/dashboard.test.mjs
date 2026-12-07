@@ -279,6 +279,24 @@ test("empty history renders a clear state and empty chart markers", async () => 
   );
 });
 
+test("chart source legend uses spaced circular toggles", async () => {
+  const dashboard = makeDashboard();
+  await settleStartup();
+  const temperatureChart = dashboard.charts.find(
+    (chart) => chart.id === "ov-temp",
+  );
+
+  assert.equal(temperatureChart.options.plugins.legend.position, "top");
+  assert.equal(
+    temperatureChart.options.plugins.legend.labels.pointStyle,
+    "circle",
+  );
+  assert.equal(
+    temperatureChart.options.plugins.legend.labels.padding,
+    14,
+  );
+});
+
 test("history API failure does not block stream startup", async () => {
   const dashboard = makeDashboard({ failures: ["/api/history?limit=300"] });
   await settleStartup();

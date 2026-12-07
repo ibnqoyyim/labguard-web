@@ -16,6 +16,14 @@
     violet: "#a78bfa",
     pink: "#f472b6",
   };
+  const themeColor = (name, fallback) => {
+    if (typeof getComputedStyle !== "function") return fallback;
+    return (
+      getComputedStyle(document.documentElement)
+        .getPropertyValue(name)
+        .trim() || fallback
+    );
+  };
   const OVERVIEW_POINTS = 60;
   const MAX_POINTS = 300;
 
@@ -343,6 +351,9 @@
 
   function makeChart(id, color, unit) {
     const canvas = $("#" + id);
+    const muted = themeColor("--chart-muted", COLOR.muted);
+    const grid = themeColor("--chart-grid", "rgba(34, 54, 92, 0.7)");
+    const tooltip = themeColor("--chart-tooltip", "#15264a");
     return new Chart(canvas.getContext("2d"), {
       type: "line",
       data: {
@@ -402,14 +413,22 @@
           legend: {
             display: true,
             position: "top",
-            labels: { color: COLOR.muted, boxWidth: 12, usePointStyle: true },
+            labels: {
+              color: muted,
+              boxWidth: 10,
+              boxHeight: 10,
+              padding: 14,
+              usePointStyle: true,
+              pointStyle: "circle",
+              font: { size: 11 },
+            },
           },
           tooltip: {
-            backgroundColor: "#15264a",
+            backgroundColor: tooltip,
             borderColor: COLOR.line,
             borderWidth: 1,
-            titleColor: "#e6edf7",
-            bodyColor: "#b8c6e0",
+            titleColor: themeColor("--text", "#e6edf7"),
+            bodyColor: themeColor("--soft", "#b8c6e0"),
             padding: 10,
             callbacks: {
               label(context) {
@@ -419,20 +438,21 @@
             },
           },
         },
+        layout: { padding: { top: 8 } },
         scales: {
           x: {
             grid: { display: false },
-            border: { color: COLOR.line },
-            ticks: { color: COLOR.muted, maxTicksLimit: 6, maxRotation: 0 },
+            border: { color: themeColor("--line", COLOR.line) },
+            ticks: { color: muted, maxTicksLimit: 6, maxRotation: 0 },
           },
           y: {
-            grid: { color: "rgba(34, 54, 92, 0.7)" },
+            grid: { color: grid },
             border: { display: false },
-            ticks: { color: COLOR.muted },
+            ticks: { color: muted },
             title: {
               display: true,
               text: unit || "Raw sensor reading",
-              color: COLOR.muted,
+              color: muted,
             },
           },
         },
@@ -486,6 +506,27 @@
         n: MAX_POINTS,
       },
     };
+  }
+
+  function updateChartTheme() {
+    const muted = themeColor("--chart-muted", COLOR.muted);
+    const grid = themeColor("--chart-grid", "rgba(34, 54, 92, 0.7)");
+    const tooltip = themeColor("--chart-tooltip", "#15264a");
+    const line = themeColor("--line", COLOR.line);
+    const text = themeColor("--text", "#e6edf7");
+    const soft = themeColor("--soft", "#b8c6e0");
+    Object.values(state.charts).forEach(({ chart }) => {
+      chart.options.plugins.legend.labels.color = muted;
+      chart.options.plugins.tooltip.backgroundColor = tooltip;
+      chart.options.plugins.tooltip.titleColor = text;
+      chart.options.plugins.tooltip.bodyColor = soft;
+      chart.options.scales.x.border.color = line;
+      chart.options.scales.x.ticks.color = muted;
+      chart.options.scales.y.grid.color = grid;
+      chart.options.scales.y.ticks.color = muted;
+      chart.options.scales.y.title.color = muted;
+      chart.update("none");
+    });
   }
 
   function refreshCharts() {
@@ -799,6 +840,7 @@
   async function start() {
     buildKpis();
     buildCharts();
+    window.addEventListener("labguard-themechange", updateChartTheme);
     const [historyResult, snapshotResult] = await Promise.allSettled([
       fetchWithTimeout("/api/history?limit=" + MAX_POINTS).then((response) => {
         if (response.status === 401) {
