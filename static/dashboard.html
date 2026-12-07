@@ -16,18 +16,41 @@
     />
     <link rel="stylesheet" href="/static/css/site.css" />
     <link rel="stylesheet" href="/static/css/dashboard.css" />
+    <link rel="stylesheet" href="/static/css/theme.css" />
   </head>
   <body>
     <div class="app">
       <!-- ================= sidebar ================= -->
       <aside class="sidebar">
-        <a class="side-brand" href="/" aria-label="LabGuard website home"
-          ><img src="/static/img/labguard_wordmark.svg" alt="LabGuard"
-        /></a>
+        <div class="side-top">
+          <a class="side-brand" href="/" aria-label="LabGuard website home"
+            ><img src="/static/img/labguard_wordmark.svg" alt="LabGuard"
+          /></a>
+          <div class="side-tools">
+            <button
+              class="theme-toggle"
+              type="button"
+              aria-label="Switch to light theme"
+              aria-pressed="false"
+            >
+              <span class="theme-mark" aria-hidden="true">◐</span>
+              <span class="theme-label">Light</span>
+            </button>
+            <button
+              class="mobile-nav-toggle"
+              type="button"
+              aria-expanded="false"
+              aria-controls="dashboard-nav"
+              aria-label="Open dashboard navigation"
+            >
+              <span></span><span></span><span></span>
+            </button>
+          </div>
+        </div>
         <div class="side-sub">DQ-LG1</div>
 
         <div class="side-head">Control</div>
-        <nav class="side-nav" aria-label="Dashboard pages">
+        <nav class="side-nav" id="dashboard-nav" aria-label="Dashboard pages">
           <a href="#overview" data-page="overview">
             <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
               <rect x="4" y="4" width="7" height="7" rx="1.5" />
@@ -267,6 +290,8 @@
       </main>
     </div>
 
+    <script src="/static/js/navigation.js"></script>
+    <script src="/static/js/theme.js"></script>
     <script src="/static/js/vendor/chart.umd.min.js"></script>
     <script src="/static/js/dashboard.js"></script>
   </body>

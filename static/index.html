@@ -19,6 +19,7 @@
     />
     <link rel="stylesheet" href="/static/css/site.css" />
     <link rel="stylesheet" href="/static/css/landing.css" />
+    <link rel="stylesheet" href="/static/css/theme.css" />
   </head>
   <body>
     <a class="skip-link" href="#main-content">Skip to content</a>
@@ -28,13 +29,43 @@
           ><img src="/static/img/labguard_wordmark.svg" alt="LabGuard"
         /></a>
         <nav class="nav" aria-label="Main">
-          <a class="link" href="#watch">What it watches</a>
-          <a class="link" href="#how">How it works</a>
-          <a class="link" href="#architecture">Architecture</a>
-          <a class="link" href="#control">Dashboard</a>
-          <a class="link" href="#roadmap">AI roadmap</a>
-          <a class="link" href="#build">Hardware</a>
-          <a class="btn btn-outline" href="/dashboard">Launch dashboard</a>
+          <button
+            class="menu-toggle"
+            type="button"
+            aria-expanded="false"
+            aria-controls="primary-links"
+            aria-label="Open navigation menu"
+          >
+            <span></span><span></span><span></span>
+          </button>
+          <div class="nav-links" id="primary-links">
+            <details class="nav-group">
+              <summary>Explore</summary>
+              <div class="nav-dropdown">
+                <a class="link" href="#watch">What it watches</a>
+                <a class="link" href="#how">How it works</a>
+                <a class="link" href="#architecture">Architecture</a>
+              </div>
+            </details>
+            <details class="nav-group">
+              <summary>Project</summary>
+              <div class="nav-dropdown">
+                <a class="link" href="#roadmap">AI roadmap</a>
+                <a class="link" href="#build">Hardware</a>
+              </div>
+            </details>
+            <a class="link" href="#control">Dashboard</a>
+            <button
+              class="theme-toggle"
+              type="button"
+              aria-label="Switch to light theme"
+              aria-pressed="false"
+            >
+              <span class="theme-mark" aria-hidden="true">◐</span>
+              <span class="theme-label">Light</span>
+            </button>
+            <a class="btn btn-outline" href="/dashboard">Launch dashboard</a>
+          </div>
         </nav>
       </div>
     </header>
@@ -529,6 +560,8 @@
       </div>
     </footer>
 
+    <script src="/static/js/navigation.js"></script>
+    <script src="/static/js/theme.js"></script>
     <script src="/static/js/landing.js"></script>
   </body>
 </html>
