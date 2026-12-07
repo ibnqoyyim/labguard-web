@@ -299,22 +299,28 @@ test("chart source legend uses spaced circular toggles", async () => {
   assert.equal(temperatureChart.options.layout.padding.top, 16);
   const tickLabel = temperatureChart.options.scales.x.ticks.callback;
   const timestamp = "2026-12-05T13:34:00+00:00";
-  const compactLabel = tickLabel.call(
+  const sameDayTimestamp = "2026-12-05T13:35:00+00:00";
+  const sameDayLabels = [timestamp, sameDayTimestamp];
+  const timeLabel = tickLabel.call(
     {
-      chart: { width: 400 },
-      getLabelForValue: () => timestamp,
+      chart: { data: { labels: sameDayLabels } },
+      getLabelForValue: () => sameDayLabels[0],
     },
     0,
   );
-  const fullLabel = tickLabel.call(
+  const dateLabels = [
+    "2026-12-05T13:34:00+00:00",
+    "2026-12-06T13:35:00+00:00",
+  ];
+  const dateLabel = tickLabel.call(
     {
-      chart: { width: 600 },
-      getLabelForValue: () => timestamp,
+      chart: { data: { labels: dateLabels } },
+      getLabelForValue: () => dateLabels[0],
     },
     0,
   );
-  assert.doesNotMatch(compactLabel, /Dec/i);
-  assert.match(fullLabel, /Dec/i);
+  assert.doesNotMatch(timeLabel, /Dec/i);
+  assert.match(dateLabel, /Dec/i);
   const tooltipTitle =
     temperatureChart.options.plugins.tooltip.callbacks.title([
       { label: timestamp },

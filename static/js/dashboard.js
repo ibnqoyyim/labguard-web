@@ -455,15 +455,28 @@
                 const timestamp = this.getLabelForValue(value);
                 const date = new Date(timestamp);
                 if (Number.isNaN(date.getTime())) return "";
-                const format =
-                  this.chart.width < 520
-                    ? { hour: "numeric", minute: "2-digit" }
-                    : {
-                        month: "short",
-                        day: "numeric",
-                        hour: "2-digit",
-                        minute: "2-digit",
-                      };
+                const dates = this.chart.data.labels
+                  .map((label) => new Date(label))
+                  .filter((labelDate) => !Number.isNaN(labelDate.getTime()));
+                const firstDate = dates[0];
+                if (!firstDate) return "";
+                const sameDay = dates.every(
+                  (labelDate) =>
+                    labelDate.getFullYear() === firstDate.getFullYear() &&
+                    labelDate.getMonth() === firstDate.getMonth() &&
+                    labelDate.getDate() === firstDate.getDate(),
+                );
+                const spansYears = dates.some(
+                  (labelDate) =>
+                    labelDate.getFullYear() !== firstDate.getFullYear(),
+                );
+                const format = sameDay
+                  ? { hour: "2-digit", minute: "2-digit" }
+                  : {
+                      month: "short",
+                      day: "numeric",
+                      ...(spansYears ? { year: "2-digit" } : {}),
+                    };
                 return new Intl.DateTimeFormat(undefined, format).format(date);
               },
             },
